@@ -15,7 +15,8 @@
     "perf": "tsx scripts/perf.ts",
     "axe": "tsx scripts/axe.ts",
     "docs:params": "tsx scripts/gen-params-doc.ts",
-    "screenshot:styles": "tsx scripts/style-shots.ts"
+    "screenshot:styles": "tsx scripts/style-shots.ts",
+    "check:reports": "tsx scripts/check-reports.ts"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.1",

@@ -1,6 +1,6 @@
 # Morning report
 
-Branch `overnight`, everything pushed. Final check: `npm test` → "Test Files 19 passed (19), Tests 128 passed (128)", exit 0; `npm run build` → "✓ built", exit 0 (two pages: the simulator and the `/styles/` gallery). `npm run lint`: warnings only (fast-refresh exports and refs read during render), no errors. `npm run coverage` on `src/model`: 99.88% of lines.
+Branch `overnight`, everything pushed. Final check: `npm test` → "Test Files 20 passed (20), Tests 129 passed (129)", exit 0; `npm run build` → "✓ built", exit 0 (two pages: the simulator and the `/styles/` gallery). `npm run lint`: warnings only (fast-refresh exports and refs read during render), no errors. `npm run coverage` on `src/model`: 99.88% of lines.
 
 ## What changed in this round
 
@@ -15,7 +15,7 @@ Then: a fact-check of every number against its opened source, model coverage, an
 
 ## Done (task number, one line each, with evidence pointer)
 
-- **A-NYC 1. Citywide layer**: `src/model/city.ts` fitted per borough to `src/model/nycData.ts` (each value cited by table/figure and page); mean absolute error 2011–19: Bronx 7%, Brooklyn 6%, Manhattan 12%, Queens 5%, Staten Island 35% (10–28 cases a year). Chart: `src/components/CityModel.tsx`; reports listed in `docs/SOURCES.md`. PROGRESS.md "Part A (NYC)"; `screenshots/desktop-city.png`.
+- **A-NYC 1. Citywide layer**: the fifteen NYC Health reports are downloaded into `docs/nyc-reports/`; borough cases **and rates** per year are in `src/model/nycData.ts` (each cited by table/figure and page) and `npm run check:reports` confirms all 160 values against the PDFs. `src/model/city.ts` is fitted per borough; mean absolute error 2011–19: Bronx 7%, Brooklyn 6%, Manhattan 12%, Queens 5%, Staten Island 35% (10–28 cases a year). Chart: `src/components/CityModel.tsx`; reports listed in `docs/SOURCES.md`. PROGRESS.md "Part A (NYC)"; `screenshots/desktop-city.png`.
 - **A-NYC 2. Neighborhood layer**: `src/model/setting.ts`, `src/model/abm.ts`, map in `src/viz/neighborhood.ts`. `screenshots/desktop-main-outbreak.png`.
 - **A-NYC 3. Levers**: each sourced in `src/model/params.ts` or marked ASSUMPTION (list below); `docs/PARAMETERS.md`. `screenshots/*-access.png` shows the chest center closed.
 - **A-NYC 4. No group labels**: only borough counts and the published range of neighborhood rates (1.2–32.5 per 100,000 in 2025).
@@ -94,7 +94,7 @@ Also worth a look: the B3 fix darkened the default light theme's muted text and 
 ## Blockers (from BLOCKERS.md, with what you need to do)
 
 - **GitHub Pages**: Settings → Pages → Build and deployment → Source: **GitHub Actions**. The workflow deploys on pushes to `main` and `overnight`; for `overnight`, also add it under Settings → Environments → github-pages → Deployment branches and tags (or merge `overnight` into `main`). I can't change repository settings or push to `main`.
-- **nyc.gov returns 403 to `curl`** here, so the NYC Health report PDFs are not in the repo. They were read with the web fetch tool, and every value is cited by table/figure and page in `src/model/nycData.ts` and `docs/SOURCES.md`. Nothing to do unless you want local copies.
+- **nyc.gov refuses `curl` (403)**; the reports were downloaded through the web fetch tool instead and are in `docs/nyc-reports/`. Nothing to do.
 - **health.ny.gov (403) and web.archive.org (connection resets)** could not be used; nothing depended on them.
 - **`rm -rf` is denied** on purpose; worked around. Nothing to do.
 
@@ -127,6 +127,10 @@ npm run coverage
 ```
 
 ```bash
+npm run check:reports
+```
+
+```bash
 npm run build && npm run preview
 ```
 
@@ -142,4 +146,4 @@ CHROME_PATH=/path/to/chrome npm run screenshot
 CHROME_PATH=/path/to/chrome npm run screenshot:styles
 ```
 
-Evidence: PROGRESS.md (per task), DECISIONS.md, BLOCKERS.md, `docs/FACT-CHECK.md`, `docs/SOURCES.md`, `docs/PARAMETERS.md`, `docs/STYLE-PITCHES.md`, `docs/axe-report.json`, `screenshots/`, `docs/style-pitches/`.
+Evidence: PROGRESS.md (per task), DECISIONS.md, BLOCKERS.md, `docs/FACT-CHECK.md`, `docs/SOURCES.md`, `docs/nyc-reports/`, `docs/PARAMETERS.md`, `docs/STYLE-PITCHES.md`, `docs/axe-report.json`, `screenshots/`, `docs/style-pitches/`.

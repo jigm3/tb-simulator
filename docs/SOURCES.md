@@ -6,25 +6,25 @@ Every source the app uses. Model parameters, with values and notes, are in [PARA
 
 Published by the NYC Department of Health and Mental Hygiene, Bureau of Tuberculosis Control. Borough counts and rates are copied into `src/model/nycData.ts`, which names the figure or table and page for every row. The citywide model (`src/model/city.ts`) is fitted to the borough counts for 2011–2019 and compared with 2021–2025.
 
-| Key | Report | Used for |
-|---|---|---|
-| R0911 | [Tuberculosis in New York City, 2009–2011 (annual summary)](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb-annualsummary09-11.pdf) | borough data 2011: Figure 7, p.17; 9 chest centers in 2009 |
-| R2012 | [Tuberculosis in New York City, 2012 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2012.pdf) | borough data 2012: Figure 10, p.19 |
-| R2013 | [Tuberculosis in New York City, 2013 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2013.pdf) | borough data 2013: Figure 9, p.19 |
-| R2014 | [Tuberculosis in New York City, 2014 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2014.pdf) | borough data 2014: Figure 9, p.21 (rates); borough data 2014: Table 5, Total column (counts) |
-| R2015 | [Tuberculosis in New York City, 2015 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2015.pdf) | borough data 2015: Figure 11, p.19 |
-| R2016 | [Tuberculosis in New York City, 2016 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2016.pdf) | borough data 2016: Figure 14, p.20 |
-| R2017 | [Tuberculosis in New York City, 2017 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2017.pdf) | borough data 2017: Figure 14, p.21 |
-| R2018 | [Tuberculosis in New York City, 2018 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2018.pdf) | borough data 2018: Figure 13, p.23 |
-| R2019 | [Tuberculosis in New York City, 2019 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2019.pdf) | borough data 2019: Figure 13, p.23 |
-| I2020 | [Tuberculosis in New York City, 2020](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2020.pdf) | Opened while collecting data; no borough table used (see DECISIONS.md) |
-| I2021 | [Tuberculosis in New York City, 2021](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2021.pdf) | Opened while collecting data; no borough table used (see DECISIONS.md) |
-| R2022 | [Tuberculosis in New York City, 2022 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2022-annual-report.pdf) | borough data 2021: Table 7, p.30, Total column; borough data 2022: Figure 12, p.24 |
-| R2023 | [Tuberculosis in New York City, 2023 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2023-annual-report.pdf) | borough data 2023: Figure 12, p.26 |
-| I2024 | [Tuberculosis in New York City, 2024 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2024-annual-report.pdf) | Opened while collecting data; no borough table used (see DECISIONS.md) |
-| R2025 | [Tuberculosis in New York City, 2025 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2025-annual-report.pdf) | borough data 2024: Table 9, p.36, Total column; borough data 2025: Figure 14, p.28; citywide cases 2011–2025 (15 years); neighborhood rates 1.2–32.5 per 100,000 vs 8.4 citywide; 3 chest centers; treatment completion; latent-infection prevalence context |
+| Key | Report | Local copy | Used for |
+|---|---|---|---|
+| R0911 | [Tuberculosis in New York City, 2009–2011 (annual summary)](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb-annualsummary09-11.pdf) | [tb-annualsummary09-11.pdf](nyc-reports/tb-annualsummary09-11.pdf) | borough data 2011: Figure 7, p.17; 9 chest centers in 2009 |
+| R2012 | [Tuberculosis in New York City, 2012 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2012.pdf) | [tb2012.pdf](nyc-reports/tb2012.pdf) | borough data 2012: Figure 10, p.19 |
+| R2013 | [Tuberculosis in New York City, 2013 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2013.pdf) | [tb2013.pdf](nyc-reports/tb2013.pdf) | borough data 2013: Figure 9, p.19 |
+| R2014 | [Tuberculosis in New York City, 2014 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2014.pdf) | [tb2014.pdf](nyc-reports/tb2014.pdf) | borough data 2014: Figure 9, p.21 (rates); borough data 2014: Table 5, p.27, Total column (counts) |
+| R2015 | [Tuberculosis in New York City, 2015 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2015.pdf) | [tb2015.pdf](nyc-reports/tb2015.pdf) | borough data 2015: Figure 11, p.19 |
+| R2016 | [Tuberculosis in New York City, 2016 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2016.pdf) | [tb2016.pdf](nyc-reports/tb2016.pdf) | borough data 2016: Figure 14, p.20 |
+| R2017 | [Tuberculosis in New York City, 2017 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2017.pdf) | [tb2017.pdf](nyc-reports/tb2017.pdf) | borough data 2017: Figure 14, p.21 |
+| R2018 | [Tuberculosis in New York City, 2018 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2018.pdf) | [tb2018.pdf](nyc-reports/tb2018.pdf) | borough data 2018: Figure 13, p.23 |
+| R2019 | [Tuberculosis in New York City, 2019 annual summary](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tb2019.pdf) | [tb2019.pdf](nyc-reports/tb2019.pdf) | borough data 2019: Figure 13, p.23 |
+| I2020 | [Tuberculosis in New York City, 2020](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2020.pdf) | [tuberculosis-in-new-york-city-2020.pdf](nyc-reports/tuberculosis-in-new-york-city-2020.pdf) | Opened while collecting data; no borough table used (see DECISIONS.md) |
+| I2021 | [Tuberculosis in New York City, 2021](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2021.pdf) | [tuberculosis-in-new-york-city-2021.pdf](nyc-reports/tuberculosis-in-new-york-city-2021.pdf) | Opened while collecting data; no borough table used (see DECISIONS.md) |
+| R2022 | [Tuberculosis in New York City, 2022 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2022-annual-report.pdf) | [tuberculosis-in-new-york-city-2022-annual-report.pdf](nyc-reports/tuberculosis-in-new-york-city-2022-annual-report.pdf) | borough data 2021: Table 7, p.30, Total column; borough data 2022: Figure 12, p.24 |
+| R2023 | [Tuberculosis in New York City, 2023 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2023-annual-report.pdf) | [tuberculosis-in-new-york-city-2023-annual-report.pdf](nyc-reports/tuberculosis-in-new-york-city-2023-annual-report.pdf) | borough data 2023: Figure 12, p.26 |
+| I2024 | [Tuberculosis in New York City, 2024 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2024-annual-report.pdf) | [tuberculosis-in-new-york-city-2024-annual-report.pdf](nyc-reports/tuberculosis-in-new-york-city-2024-annual-report.pdf) | Opened while collecting data; no borough table used (see DECISIONS.md) |
+| R2025 | [Tuberculosis in New York City, 2025 annual report](https://www.nyc.gov/assets/doh/downloads/pdf/tb/tuberculosis-in-new-york-city-2025-annual-report.pdf) | [tuberculosis-in-new-york-city-2025-annual-report.pdf](nyc-reports/tuberculosis-in-new-york-city-2025-annual-report.pdf) | borough data 2024: Table 9, p.36, Total column; borough data 2025: Figure 14, p.28; citywide cases 2011–2025 (15 years); neighborhood rates 1.2–32.5 per 100,000 vs 8.4 citywide; 3 chest centers; treatment completion; latent-infection prevalence context |
 
-The nyc.gov PDFs refuse plain `curl` (HTTP 403) from this environment; they were read through the web fetch tool. See BLOCKERS.md.
+All fifteen reports are downloaded into [`docs/nyc-reports/`](nyc-reports/), under the file names nyc.gov uses. nyc.gov refuses plain `curl` (HTTP 403) from this environment, so they were downloaded through the web fetch tool, which saves the server's PDF bytes (see BLOCKERS.md). `npm run check:reports` re-reads the local copies with `pdftotext` and checks every borough count and rate, and every citywide count and rate, against the cited page: 160 values, all found. Printed page numbers are used in citations; in the 2009–2011 summary, which is laid out as two-page spreads, printed p.17 is PDF page 9.
 
 ## Papers and other sources
 

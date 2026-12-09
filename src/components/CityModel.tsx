@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { type BoroughFit, fitAllBoroughs } from '../model/city.ts'
-import { CITYWIDE, FIT_YEARS, NEIGHBORHOOD_RANGE, REPORT_URLS } from '../model/nycData.ts'
+import { BOROUGH_ROWS, CITYWIDE, FIT_YEARS, NEIGHBORHOOD_RANGE, REPORT_URLS } from '../model/nycData.ts'
 import { SOURCES } from '../model/params.ts'
 import './CityModel.css'
 
@@ -155,7 +155,9 @@ export function CityModel() {
         <summary>Show the reported numbers</summary>
         <div className="table-scroll">
           <table>
-            <caption>Reported and modeled TB cases by borough and year. Sources: NYC Health annual TB summaries, 2011–2025.</caption>
+            <caption>
+              Reported TB cases (modeled cases in brackets) and the reported rate per 100,000 residents, by borough and year. Sources: NYC Health annual TB summaries, 2011–2025.
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Year</th>
@@ -172,19 +174,23 @@ export function CityModel() {
                 fits[0].years.map((yr, i) => (
                   <tr key={yr}>
                     <th scope="row">{yr}</th>
-                    {fits.map((f) => (
-                      <td key={f.name} className="num">
-                        {f.reported[i] ?? '–'} <span className="unit">({Math.round(f.modeled[i])})</span>
-                      </td>
-                    ))}
-                    <td className="num">{CITYWIDE.find((c) => c.year === yr)?.cases ?? '–'}</td>
+                    {fits.map((f, b) => {
+                      const rate = BOROUGH_ROWS.find((r) => r.year === yr)?.rates?.[b]
+                      return (
+                        <td key={f.name} className="num">
+                          {f.reported[i] ?? '–'} <span className="unit">({Math.round(f.modeled[i])})</span>
+                          {rate !== undefined && <span className="rate">{rate.toFixed(1)} per 100k</span>}
+                        </td>
+                      )
+                    })}
+                    <CitywideCell year={yr} />
                   </tr>
                 ))}
             </tbody>
           </table>
         </div>
         <p className="city-sources">
-          Modeled values in brackets. Reports:{' '}
+          Modeled values in brackets; rates are per 100,000 residents as reported (2021 and 2024 come from appendix tables without borough rates). Reports:{' '}
           {Object.entries(REPORT_URLS).map(([k, url], i) => (
             <span key={k}>
               {i > 0 && ', '}
@@ -197,5 +203,15 @@ export function CityModel() {
         </p>
       </details>
     </section>
+  )
+}
+
+function CitywideCell({ year }: { year: number }) {
+  const c = CITYWIDE.find((r) => r.year === year)
+  return (
+    <td className="num">
+      {c?.cases ?? '–'}
+      {c && <span className="rate">{c.rate.toFixed(1)} per 100k</span>}
+    </td>
   )
 }

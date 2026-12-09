@@ -31,6 +31,8 @@ Every number and factual claim in the app, checked against its opened source (ta
 
 ## NYC borough, citywide and neighborhood data
 
+**Re-check against local copies.** The fifteen NYC Health reports are downloaded into `docs/nyc-reports/`. `npm run check:reports` (`scripts/check-reports.ts`) extracts the cited page (± 2 pages) with `pdftotext` and checks that every borough count and rate (14 years, 130 values) and every citywide count and rate (R2025 Table 10, 30 values) appears there: "160 values checked against docs/nyc-reports/; 0 not found". The neighborhood range (1.2 to 32.5 per 100,000 against 8.4 citywide in 2025) was checked by hand on R2025 pp. 5, 27 and 28. In the 2009–2011 summary, printed p.17 (Figure 7) is PDF page 9 because the file is laid out as two-page spreads; the checker maps it.
+
 Every report cited in `src/model/nycData.ts` was opened through the web fetch tool and read as text with `pdftotext`; figure bar labels and "(n=…)" counts were read off, and rates were cross-checked as cases ÷ population.
 
 | Year | Values checked | Location | Verdict |

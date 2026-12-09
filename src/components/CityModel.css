@@ -160,6 +160,12 @@
   color: var(--text-3);
 }
 
+.city-table .rate {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
 .city-sources {
   margin-top: 8px;
   color: var(--text-3);
