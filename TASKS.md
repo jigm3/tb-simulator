@@ -74,7 +74,7 @@ The boarding school was replaced first by an invented small town and then by New
 - [x] **A-NYC 6. Visualization, explainer, tour, tests, screenshots** updated for the neighborhood.
 - [x] **B1. Fact-check.** Open every source in docs/PARAMETERS.md and docs/SOURCES.md, check every number and claim in the app, fix or remove mismatches, log each check in docs/FACT-CHECK.md.
 - [x] **B2. Coverage.** At least 85% line coverage on model code, with meaningful tests; report it.
-- [ ] **B3. Accessibility audit.** axe-core through Playwright on every page; fix every serious or critical issue.
+- [x] **B3. Accessibility audit.** axe-core through Playwright on every page; fix every serious or critical issue.
 - [x] **B4. Style pitches.** 7 distinct themes on shared tokens, selectable with `?style=<name>`, a /styles gallery, docs/STYLE-PITCHES.md with screenshots, 2 critique rounds per style and a ranked recommendation.
 - [x] **B5. Default style.** 2 more critique-and-fix rounds.
 - [ ] **B6. MORNING.md.** What changed and how to view each style.
