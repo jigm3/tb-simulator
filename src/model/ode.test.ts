@@ -32,6 +32,7 @@ const zeroRates: OdeRates = {
   pRelapseIncomplete: 0,
   relapseWindowRate: 0,
   tptPerDiagnosis: 0,
+  tptTesting: 0,
 }
 
 /** Solve s∞ = s0·exp(−R0·(1 − s∞)) style final-size relation by bisection. */
@@ -101,10 +102,10 @@ describe('ODE model', () => {
     }
   })
 
-  it('interventions reduce active cases in the default school', () => {
+  it('programs reduce active cases in the default neighborhood', () => {
     const p = defaultParamValues()
     const base = runOde(p, DEFAULT_CONTROLS)
-    const plan = runOde(p, { ...DEFAULT_CONTROLS, screeningEnabled: true, screeningMethod: 'cxr', tptEnabled: true })
+    const plan = runOde(p, { ...DEFAULT_CONTROLS, shelterScreening: true, contactInvestigation: true, ltbiTesting: true })
     const lastBase = base.states[base.states.length - 1][IDX.cumActive]
     const lastPlan = plan.states[plan.states.length - 1][IDX.cumActive]
     expect(lastPlan).toBeLessThan(lastBase)

@@ -12,7 +12,7 @@ import { PARAMS, type ParamKey, type ParamValues, defaultParamValues } from './p
  * Step 2 (the numbers shown): for the top parameters, the agent-based model, the one behind
  * the headline comparison, is run at the low and the high end on the same paired seeds.
  * The compartmental model alone is not used for the bars: it describes a large mean-field
- * epidemic, whereas in the structured town most introductions fizzle out, so its absolute
+ * epidemic, whereas in the structured neighborhood most introductions fizzle out, so its absolute
  * numbers are several times larger than the agent model's.
  */
 

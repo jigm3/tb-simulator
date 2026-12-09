@@ -2,7 +2,7 @@ import { type ParamValues, SOURCES, defaultParamValues } from './params.ts'
 
 /**
  * How infectious TB cases are in a scenario. This is a property of the disease in the
- * town, not something the plan can change, so it applies to the baseline and the plan alike.
+ * neighborhood, not something the plan can change, so it applies to the baseline and the plan alike.
  * Every value is a quanta-per-hour figure reported by Escombe et al. 2008.
  */
 export type InfectiousnessKey = 'typical' | 'high' | 'veryHigh'

@@ -2,7 +2,7 @@ import { runAbm, ST } from '../model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
 import type { ParamValues } from '../model/params.ts'
 
-/** A run counts as a large outbreak when at least this many people have TB, counting those ill at the start. */
+/** A run counts as a large outbreak when at least this many people have TB, counting the first case. */
 export const LARGE_OUTBREAK = 10
 
 /** Sampling interval (days) for the banded time series. */
@@ -18,15 +18,17 @@ export interface Band {
 }
 
 export interface ScenarioStats {
-  /** Cumulative active TB cases over time (including those ill at the start) */
+  /** Cumulative active TB cases over time (including the first case) */
   cum: Band
-  /** Cases over 5 years, per run (including those ill at the start) */
+  /** Cases over 5 years, per run (including the first case) */
   cases: number[]
-  /** People who developed TB during the run (not counting those ill at the start), per run */
+  /** People who developed TB during the run (not counting the first case), per run */
   fresh: number[]
   deaths: number[]
-  /** New TB infections over 5 years, per run (including reinfections of people already infected before) */
-  infections: number[]
+  /** Distinct people infected at least once over 5 years, per run */
+  infected: number[]
+  /** Infection events in people who already carried TB infection, per run (secondary detail) */
+  reinfections: number[]
 }
 
 export interface Summary {
@@ -48,14 +50,17 @@ export interface BatchSummary {
   casesPlan: Summary
   deathsBaseline: Summary
   deathsPlan: Summary
-  /** Paired by seed: baseline infections − plan infections */
-  infectionsAverted: Summary
-  infectionsBaseline: Summary
-  infectionsPlan: Summary
+  /** Paired by seed: baseline − plan, distinct people infected (headline) */
+  infectedAverted: Summary
+  infectedBaseline: Summary
+  infectedPlan: Summary
+  /** Infection events in people already carrying TB infection (secondary detail) */
+  reinfectionsBaseline: Summary
+  reinfectionsPlan: Summary
   /** 1 − plan mean / baseline mean (0 when the baseline mean is 0). Negative if the plan is worse. */
   casesReduction: number
-  infectionsReduction: number
-  /** Share of runs where someone new developed TB (beyond those ill at the start) */
+  infectedReduction: number
+  /** Share of runs where someone new developed TB (beyond the first case) */
   spreadBaseline: number
   spreadPlan: number
   /** Share of runs with at least LARGE_OUTBREAK cases */
@@ -90,7 +95,8 @@ function collect(controls: Controls, params: ParamValues | undefined, seeds: num
   const series: number[][] = sampleDays.map(() => [])
   const cases: number[] = []
   const deaths: number[] = []
-  const infections: number[] = []
+  const infected: number[] = []
+  const reinfections: number[] = []
   const fresh: number[] = []
   for (const seed of seeds) {
     const r = runAbm({ seed, controls, days, params })
@@ -106,7 +112,8 @@ function collect(controls: Controls, params: ParamValues | undefined, seeds: num
     cases.push(r.counts[ST.I][0] + r.totals.active)
     fresh.push(r.totals.active)
     deaths.push(r.totals.deaths)
-    infections.push(r.totals.infections)
+    infected.push(r.totals.peopleInfected)
+    reinfections.push(r.totals.reinfections)
     tick()
   }
   const cum: Band = { days: sampleDays, p05: [], p50: [], p95: [], mean: [] }
@@ -117,7 +124,7 @@ function collect(controls: Controls, params: ParamValues | undefined, seeds: num
     cum.p95.push(s.p95)
     cum.mean.push(s.mean)
   }
-  return { cum, cases, deaths, infections, fresh }
+  return { cum, cases, deaths, infected, reinfections, fresh }
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)
@@ -149,7 +156,7 @@ export function runBatch(
   const baseline = collect(DEFAULT_CONTROLS, params, seeds, days, tick)
   const p = collect(plan, params, seeds, days, tick)
   const averted = baseline.cases.map((c, i) => c - p.cases[i])
-  const infAverted = baseline.infections.map((c, i) => c - p.infections[i])
+  const infAverted = baseline.infected.map((c, i) => c - p.infected[i])
   const share = (cs: number[], min: number) => cs.filter((c) => c >= min).length / Math.max(1, cs.length)
   return {
     runs,
@@ -162,11 +169,13 @@ export function runBatch(
     casesPlan: summarise(p.cases),
     deathsBaseline: summarise(baseline.deaths),
     deathsPlan: summarise(p.deaths),
-    infectionsAverted: summarise(infAverted),
-    infectionsBaseline: summarise(baseline.infections),
-    infectionsPlan: summarise(p.infections),
+    infectedAverted: summarise(infAverted),
+    infectedBaseline: summarise(baseline.infected),
+    infectedPlan: summarise(p.infected),
+    reinfectionsBaseline: summarise(baseline.reinfections),
+    reinfectionsPlan: summarise(p.reinfections),
     casesReduction: reduction(baseline.cases, p.cases),
-    infectionsReduction: reduction(baseline.infections, p.infections),
+    infectedReduction: reduction(baseline.infected, p.infected),
     spreadBaseline: share(baseline.fresh, 1),
     spreadPlan: share(p.fresh, 1),
     largeBaseline: share(baseline.cases, LARGE_OUTBREAK),

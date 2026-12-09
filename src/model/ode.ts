@@ -15,12 +15,17 @@
  *
  * The population is closed: there are no births, migration or other deaths, and
  * the only exits are TB deaths, which accumulate in D. Diagnosis delay and
- * treatment outcomes are the town-wide averages of the household values in access.ts.
+ * treatment outcomes are the neighborhood-wide averages of the per-building values in
+ * access.ts. The programs are spread evenly over everyone: shelter screening becomes a
+ * small diagnosis rate for the whole population (the shelter's share of residents),
+ * latent TB testing a steady clearing rate of latent infection, and contact
+ * investigation a clearing of latent infection per diagnosis. Contact investigation
+ * also finds active cases in the agent-based model; the ODE leaves that out.
  */
-import { townAccess } from './access.ts'
-import { type Controls, DEFAULT_CONTROLS } from './controls.ts'
+import { neighborhoodAccess, odds, prob } from './access.ts'
+import { type Controls, DEFAULT_CONTROLS, regimenCompletion } from './controls.ts'
 import { defaultParamValues, type ParamValues, perDay } from './params.ts'
-import { betaFromSetting, buildTown, contactsPerCase, N_TOTAL } from './setting.ts'
+import { BUILDINGS, betaFromSetting, contactsPerCase, N_TOTAL, SHELTER } from './setting.ts'
 
 export const IDX = {
   S: 0,
@@ -73,9 +78,11 @@ export interface OdeRates {
   relapseWindowRate: number
   /**
    * Latent infections cleared per diagnosis, per latent person, per head of
-   * population: contacts traced × coverage × completion × efficacy.
+   * population: contacts × evaluated × test sensitivity × start × completion × efficacy.
    */
   tptPerDiagnosis: number
+  /** Latent TB testing: rate at which latent infection is cleared, per day */
+  tptTesting: number
 }
 
 export interface OdeInit {
@@ -95,10 +102,18 @@ export function screeningRate(sens: number, intervalDays: number): number {
   return -Math.log(1 - sens) / intervalDays
 }
 
+/** Completion of the chosen preventive regimen, with video observation for 3HP when VDOT is on. */
+export function tptCompletionFor(p: ParamValues, c: Controls): number {
+  return c.regimen === '3HP' && c.vdot ? p.tptCompletion3HPVideo : regimenCompletion(p as unknown as Record<string, number>, c.regimen)
+}
+
 export function buildOdeRates(p: ParamValues = defaultParamValues(), c: Controls = DEFAULT_CONTROLS): OdeRates {
-  const shares = townAccess(p, c, buildTown().households)
-  const sens = c.screeningMethod === 'cxr' ? p.screenSensitivityCXR : p.screenSensitivitySymptom
-  const screen = c.screeningEnabled ? screeningRate(sens, c.screeningIntervalDays) : 0
+  const shares = neighborhoodAccess(p, c)
+  const shelterShare = BUILDINGS[SHELTER].people / N_TOTAL
+  const screen = c.shelterScreening ? shelterShare * screeningRate(p.screenSensitivityCXR, c.shelterScreeningIntervalDays) : 0
+  const tptChain = p.igraSensitivity * tptCompletionFor(p, c) * p.tptEfficacy
+  const evaluated = prob(odds(c.contactEvaluated) * shares.referralOdds)
+  const referred = prob(odds(p.ltbiReferralCompletion) * shares.referralOdds)
   return {
     beta: betaFromSetting(p, c),
     eps: perDay(p.earlyProgressionRate),
@@ -117,7 +132,8 @@ export function buildOdeRates(p: ParamValues = defaultParamValues(), c: Controls
     pRelapseComplete: p.relapseAfterCompletion,
     pRelapseIncomplete: p.relapseAfterIncomplete,
     relapseWindowRate: 1 / p.relapseMeanDays,
-    tptPerDiagnosis: c.tptEnabled ? contactsPerCase() * c.tptCoverage * c.tptCompletion * p.tptEfficacy : 0,
+    tptPerDiagnosis: c.contactInvestigation ? contactsPerCase() * evaluated * p.contactTreatmentStart * tptChain : 0,
+    tptTesting: c.ltbiTesting ? (p.ltbiTestUptake / 365) * referred * p.ltbiTreatmentStart * tptChain : 0,
   }
 }
 
@@ -133,7 +149,7 @@ export function initialState(init: OdeInit): Float64Array {
 }
 
 export function defaultInit(p: ParamValues = defaultParamValues()): OdeInit {
-  return { N: N_TOTAL, I0: Math.max(1, N_TOTAL * p.initialActivePrevalence), latentShare: p.initialLatentPrevalence }
+  return { N: N_TOTAL, I0: 1, latentShare: p.initialLatentPrevalence }
 }
 
 /** Right-hand side dy/dt. Writes into `out`. */
@@ -149,8 +165,8 @@ export function derivatives(y: Float64Array, r: OdeRates, out: Float64Array): vo
   const N = S + E + L + I + T + PC + PI + R
   const lam = N > 0 ? (r.beta * (I + r.fT * T)) / N : 0
   const diagFlux = r.diag * I
-  const tptE = N > 0 ? (diagFlux * r.tptPerDiagnosis * E) / N : 0
-  const tptL = N > 0 ? (diagFlux * r.tptPerDiagnosis * L) / N : 0
+  const tptE = (N > 0 ? (diagFlux * r.tptPerDiagnosis * E) / N : 0) + r.tptTesting * E
+  const tptL = (N > 0 ? (diagFlux * r.tptPerDiagnosis * L) / N : 0) + r.tptTesting * L
   const reinfR = lam * r.rrR
   const relC = r.relapseWindowRate * PC
   const relI = r.relapseWindowRate * PI
@@ -221,7 +237,7 @@ export function solveOde(rates: OdeRates, y0: Float64Array, days: number, stepsP
   return { t, states }
 }
 
-/** Convenience: run the default town with given parameters and controls. */
+/** Convenience: run the default neighborhood with given parameters and controls. */
 export function runOde(
   p: ParamValues = defaultParamValues(),
   c: Controls = DEFAULT_CONTROLS,

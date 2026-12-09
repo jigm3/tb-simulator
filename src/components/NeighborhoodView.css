@@ -1,30 +1,30 @@
-.town {
+.hood {
   position: relative;
   width: 100%;
 }
 
-.town-scroll {
+.hood-scroll {
   border-radius: var(--radius);
 }
 
-.town.is-scrolling .town-scroll {
+.hood.is-scrolling .hood-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
 }
 
-.town.is-scrolling .story-button {
+.hood.is-scrolling .story-button {
   position: static;
   margin-top: 8px;
 }
 
-.town-hint {
+.hood-hint {
   margin-top: 6px;
   font-size: 12.5px;
   color: var(--text-3);
 }
 
-.town-canvas {
+.hood-canvas {
   display: block;
   border-radius: var(--radius);
   cursor: pointer;

@@ -1,34 +1,36 @@
 /**
- * Agent-based model of TB in an illustrative small town: about 600 residents aged
- * 15+ in households, following a weekly schedule (home at night and in the
- * evening, workplaces on weekdays, a covered market twice a week, and the clinic
- * at diagnosis). Transmission is computed per shared room-hour with the
- * Wells-Riley equation and the sourced parameters in params.ts. How long a case
- * waits for diagnosis and whether treatment is finished depend on the household's
- * distance to the clinic and its costs (access.ts). Every run is reproducible
- * from its seed.
+ * Agent-based model of TB in an illustrative, unnamed New York City neighborhood:
+ * about 2,000 residents aged 15+ in apartments and a shelter, following a weekly
+ * schedule (home at night, local workplaces, the subway for commuters, the shelter day
+ * room, and the chest center at diagnosis). Transmission is computed per shared
+ * room-hour with the Wells-Riley equation and the sourced parameters in params.ts. How
+ * long a case waits for diagnosis and whether treatment is finished depend on travel
+ * time to the chest center (access.ts). Every run starts with one infectious resident
+ * (the index case) and is reproducible from its seed.
  *
  * `mixing: 'homogeneous'` replaces the rooms with one well-mixed space whose
  * transmission coefficient equals the ODE's β; it exists to check the ABM
  * against the ODE.
  */
-import { type Access, townAccess } from './access.ts'
-import { type Controls, DEFAULT_CONTROLS } from './controls.ts'
+import { type Access, neighborhoodAccess, odds, prob } from './access.ts'
+import { type Controls, DEFAULT_CONTROLS, regimenCompletion } from './controls.ts'
 import { defaultParamValues, type ParamValues, perDay } from './params.ts'
 import { Rng } from './rng.ts'
 import {
   betaFromSetting,
-  buildTown,
+  BUILDINGS,
+  buildNeighborhood,
   contactsPerCase,
-  HOODS,
+  DORM_BEDS,
+  HOURS,
+  homeDayHours,
   inverseAch,
-  isMarketDay,
   isWeekday,
+  minutesToCare,
   N_TOTAL,
   type Resident,
   type Role,
-  shopsOn,
-  TOWN_HOURS,
+  SUBWAY_CARS,
   WORKPLACES,
 } from './setting.ts'
 
@@ -48,6 +50,7 @@ export type EventKind =
   | 'relapse'
   | 'diagnosed'
   | 'screened'
+  | 'traced'
   | 'treatment-complete'
   | 'treatment-stopped'
   | 'self-cured'
@@ -73,7 +76,7 @@ export const LEGAL: Record<string, EventKind[]> = {
   '2>1': ['reinfected'],
   '2>3': ['active'],
   '2>5': ['tpt-cleared'],
-  '3>4': ['diagnosed', 'screened'],
+  '3>4': ['diagnosed', 'screened', 'traced'],
   '3>5': ['self-cured'],
   '3>6': ['died'],
   '4>5': ['treatment-complete', 'treatment-stopped'],
@@ -92,13 +95,13 @@ export function isLegal(from: StateCode, to: StateCode, kind: EventKind): boolea
 export type { Role }
 
 export interface AgentInfo extends Resident {
-  /** Household lives 10 km or more from the clinic */
+  /** One-way minutes to the nearest open chest center under this plan */
+  minutes: number
+  /** Travel time at or above the threshold of the sourced access effects */
   far: boolean
-  /** Household faces catastrophic costs if someone falls ill (drawn per run from catastrophicCostShare) */
-  costBurden: boolean
 }
 
-export type RoomKind = 'home' | 'work' | 'market' | 'clinic' | 'mixed'
+export type RoomKind = 'home' | 'dorm' | 'work' | 'subway' | 'dayroom' | 'clinic' | 'mixed'
 export interface Room {
   kind: RoomKind
   label: string
@@ -112,54 +115,67 @@ interface Layout {
   homeMembers: number[][]
   workRoom: number[]
   workMembers: number[][]
-  marketRoom: number
-  traders: number[]
+  subwayRoom: number[]
+  commuters: number[]
+  dayRoom: number
+  shelterDay: number[]
+  shelterStaff: number[]
   clinicRoom: number
   clinicStaff: number[]
   mixedRoom: number
-  /** Access (delay and treatment outcomes) per household */
+  /** Access (delay, treatment outcomes, referral odds) per building */
   access: Access[]
 }
 
 function buildLayout(p: ParamValues, c: Controls): Layout {
-  const town = buildTown()
+  const nb = buildNeighborhood()
+  const access = neighborhoodAccess(p, c).places
   const rooms: Room[] = []
-  const costBurden = town.households.map((h) => h.costU < p.catastrophicCostShare)
-  const agents: AgentInfo[] = town.residents.map((r) => ({
+  const agents: AgentInfo[] = nb.residents.map((r) => ({
     ...r,
-    far: town.households[r.household].far,
-    costBurden: costBurden[r.household],
+    minutes: minutesToCare(BUILDINGS[r.building], c.chestCenterOpen),
+    far: access[r.building].far,
   }))
   const homeRoom: number[] = []
-  const homeNumber = HOODS.map(() => 0)
-  for (const h of town.households) {
+  const unitNumber = BUILDINGS.map(() => 0)
+  for (const h of nb.households) {
     homeRoom.push(rooms.length)
-    rooms.push({ kind: 'home', label: `Home ${++homeNumber[h.hood]} in ${HOODS[h.hood].name}`, volume: p.homeVolume })
+    const n = ++unitNumber[h.building]
+    if (h.kind === 'dorm') rooms.push({ kind: 'dorm', label: `dormitory room ${n} in the shelter`, volume: p.dormVolumePerBed * DORM_BEDS })
+    else rooms.push({ kind: 'home', label: `apartment ${n} in ${BUILDINGS[h.building].name}`, volume: p.homeVolume })
   }
   const workRoom: number[] = []
   WORKPLACES.forEach((name, w) => {
     workRoom.push(rooms.length)
-    rooms.push({ kind: 'work', label: `the ${name.toLowerCase()}`, volume: p.workplaceVolumePerPerson * town.workplaceMembers[w].length })
+    rooms.push({ kind: 'work', label: `the ${name.toLowerCase()}`, volume: p.workplaceVolumePerPerson * nb.workplaceMembers[w].length })
   })
-  const marketRoom = rooms.length
-  rooms.push({ kind: 'market', label: 'the market', volume: p.marketVolume })
+  const subwayRoom: number[] = []
+  for (let k = 0; k < SUBWAY_CARS; k++) {
+    subwayRoom.push(rooms.length)
+    rooms.push({ kind: 'subway', label: 'a subway car', volume: p.subwayCarVolume })
+  }
+  const dayRoom = rooms.length
+  rooms.push({ kind: 'dayroom', label: 'the shelter day room', volume: p.shelterDayRoomVolume })
   const clinicRoom = rooms.length
-  rooms.push({ kind: 'clinic', label: 'the clinic', volume: p.clinicVolume })
+  rooms.push({ kind: 'clinic', label: 'the chest center', volume: p.clinicVolume })
   const mixedRoom = rooms.length
-  rooms.push({ kind: 'mixed', label: 'town (well-mixed)', volume: 1 })
+  rooms.push({ kind: 'mixed', label: 'neighborhood (well-mixed)', volume: 1 })
   return {
     agents,
     rooms,
     homeRoom,
-    homeMembers: town.households.map((h) => h.members),
+    homeMembers: nb.households.map((h) => h.members),
     workRoom,
-    workMembers: town.workplaceMembers,
-    marketRoom,
-    traders: town.traders,
+    workMembers: nb.workplaceMembers,
+    subwayRoom,
+    commuters: nb.commuters,
+    dayRoom,
+    shelterDay: nb.shelterDay,
+    shelterStaff: nb.shelterStaff,
     clinicRoom,
-    clinicStaff: town.clinicStaff,
+    clinicStaff: nb.clinicStaff,
     mixedRoom,
-    access: townAccess(p, c, town.households).households,
+    access,
   }
 }
 
@@ -171,7 +187,7 @@ export interface AbmOptions {
   params?: ParamValues
   controls?: Controls
   mixing?: 'structured' | 'homogeneous'
-  /** Undiagnosed active cases at day 0 (default: drawn from initialActivePrevalence, at least 1; never clinic staff). */
+  /** Undiagnosed infectious residents at day 0 (default 1: the index case; never staff). */
   initialActive?: number
   /** Turn off between-case variation in infectiousness. */
   homogeneousInfectiousness?: boolean
@@ -191,7 +207,25 @@ export interface AbmResult {
   newDiagnoses: Int16Array
   newDeaths: Int16Array
   /** Totals over the run */
-  totals: { infections: number; active: number; diagnoses: number; deaths: number; screenDetected: number; tptCleared: number }
+  totals: {
+    /** Distinct people infected at least once during the run (the headline count) */
+    peopleInfected: number
+    /** Every infection event, including repeat infections of the same person */
+    infectionEvents: number
+    /** Infection events in people who already carried TB infection (latent, or recovered) */
+    reinfections: number
+    active: number
+    diagnoses: number
+    deaths: number
+    /** Active cases found by shelter screening */
+    screenDetected: number
+    /** Active cases found by contact investigation or latent TB testing */
+    traced: number
+    /** Latent infections cleared by preventive treatment */
+    tptCleared: number
+    /** People who started preventive treatment */
+    tptStarted: number
+  }
   /** Relative infectiousness of each agent (mean 1) */
   infectiousness: Float32Array
 }
@@ -212,6 +246,8 @@ export function runAbm(opts: AbmOptions): AbmResult {
   const txEnd = new Int32Array(n).fill(-1)
   const txOutcome = new Uint8Array(n) // 0 complete, 1 death, 2 incomplete
   const relapseDay = new Int32Array(n).fill(-1)
+  /** Already offered preventive treatment (offered once) */
+  const tptOffered = new Uint8Array(n)
   const events: AgentEvent[][] = Array.from({ length: n }, () => [])
 
   const counts = Array.from({ length: N_STATES }, () => new Int16Array(days + 1))
@@ -219,7 +255,19 @@ export function runAbm(opts: AbmOptions): AbmResult {
   const newActive = new Int16Array(days + 1)
   const newDiagnoses = new Int16Array(days + 1)
   const newDeaths = new Int16Array(days + 1)
-  const totals = { infections: 0, active: 0, diagnoses: 0, deaths: 0, screenDetected: 0, tptCleared: 0 }
+  const totals = {
+    peopleInfected: 0,
+    infectionEvents: 0,
+    reinfections: 0,
+    active: 0,
+    diagnoses: 0,
+    deaths: 0,
+    screenDetected: 0,
+    traced: 0,
+    tptCleared: 0,
+    tptStarted: 0,
+  }
+  const everInfected = new Uint8Array(n)
 
   // Rates and probabilities per day
   const shape = p.infectiousnessShape
@@ -230,20 +278,24 @@ export function runAbm(opts: AbmOptions): AbmResult {
   const pL = 1 - Math.exp(-perDay(p.lateReactivationRate))
   const hCure = perDay(p.selfCureRate)
   const hDie = perDay(p.untreatedMortalityRate)
-  // Access to care: per household, or the town average in the well-mixed check
-  const avg = homogeneous ? townAccess(p, c, buildTown().households) : null
+  // Access to care: per building, or the neighborhood average in the well-mixed check
+  const avg = homogeneous ? neighborhoodAccess(p, c) : null
   const accessOf = (i: number): Access =>
-    avg ? { delayDays: 1 / avg.diagRate, complete: avg.complete, death: avg.death, incomplete: avg.incomplete } : L.access[L.agents[i].household]
+    avg
+      ? { minutes: 0, far: false, delayDays: 1 / avg.diagRate, complete: avg.complete, death: avg.death, incomplete: avg.incomplete, referralOdds: avg.referralOdds }
+      : L.access[L.agents[i].building]
   const hDiag = Float64Array.from(L.agents, (_, i) => 1 / accessOf(i).delayDays)
   const txDays = Math.round(p.treatmentDurationDays)
   const infDaysTx = Math.round(p.infectiousDaysOnTreatment)
-  const sens = c.screeningMethod === 'cxr' ? p.screenSensitivityCXR : p.screenSensitivitySymptom
   const qp = p.quantaPerHour * p.breathingRate
   const beta = betaFromSetting(p, c)
   const invOpen = 1 / p.achWindowsOpen
   const invClosed = 1 / p.achWindowsClosed
+  const invShelter = 1 / p.achShelter
+  const invSubway = 1 / p.achSubway
   const contactsN = Math.round(contactsPerCase())
-  const shoppers = [0, 1, 2, 3, 4, 5, 6].map((d) => L.agents.filter((a) => shopsOn(a.role, d)).map((a) => a.id))
+  const tptComplete =
+    c.regimen === '3HP' && c.vdot ? p.tptCompletion3HPVideo : regimenCompletion(p as unknown as Record<string, number>, c.regimen)
 
   const setState = (i: number, to: StateCode, day: number, kind: EventKind, room?: number) => {
     const from = state[i] as StateCode
@@ -255,22 +307,17 @@ export function runAbm(opts: AbmOptions): AbmResult {
     events[i].push(ev)
   }
 
-  // Initial conditions
+  // Initial conditions: long-standing latent infection at the calibrated share
   for (let i = 0; i < n; i++) {
     if (rng.chance(p.initialLatentPrevalence)) state[i] = ST.L
     events[i].push({ day: 0, kind: 'start', from: state[i] as StateCode, to: state[i] as StateCode })
   }
-  // Endemic start: each adult (not clinic staff) has undiagnosed infectious TB
-  // with the surveyed prevalence; at least one case so every run has a story.
-  let nIndex = opts.initialActive ?? 0
-  if (opts.initialActive === undefined) {
-    for (let i = 0; i < n; i++) if (L.agents[i].role !== 'clinic' && rng.chance(p.initialActivePrevalence)) nIndex++
-    nIndex = Math.max(1, nIndex)
-  }
+  const isStaff = (i: number) => L.agents[i].role === 'clinic' || L.agents[i].role === 'shelterStaff'
+  const nIndex = Math.max(0, Math.min(opts.initialActive ?? 1, n - 20))
   for (let k = 0; k < nIndex; k++) {
     let i: number
     do i = rng.int(n)
-    while (state[i] === ST.I || L.agents[i].role === 'clinic')
+    while (state[i] === ST.I || isStaff(i))
     state[i] = ST.I
     events[i][0] = { day: 0, kind: 'start', from: ST.I, to: ST.I }
     mult[i] = drawMult()
@@ -278,7 +325,10 @@ export function runAbm(opts: AbmOptions): AbmResult {
 
   const infectious = (i: number, day: number): boolean =>
     state[i] === ST.I || (state[i] === ST.T && day < txStart[i] + infDaysTx)
-  /** Early on treatment, still infectious: stays home (not at work or market) but shares the home's air. */
+  /**
+   * Early on treatment, still infectious: stays home (not at work, on the subway or in the
+   * day room) but shares the apartment's air. Shelter residents are moved to a single room.
+   */
   const isolated = (i: number, day: number): boolean =>
     !homogeneous && state[i] === ST.T && day < txStart[i] + infDaysTx
 
@@ -306,49 +356,63 @@ export function runAbm(opts: AbmOptions): AbmResult {
   }
 
   /**
-   * Expose everyone in a room to the quanta emitted by its infectious members.
-   * `hoursOverAch` is Σ hours / ACH over the day's stays in the room.
+   * Expose everyone in a room to the quanta emitted by its infectious members, all present
+   * for the same time. `hoursOverAch` is Σ hours / ACH over the day's stays in the room.
    */
-  const exposeRoom = (members: number[], room: number, hoursOverAch: number, volume: number, day: number, home: boolean) => {
+  const exposeRoom = (members: number[], room: number, hoursOverAch: number, volume: number, day: number) => {
     let quanta = 0
-    for (const m of members) if (infectious(m, day) && (home || !isolated(m, day))) quanta += mult[m]
+    for (const m of members) if (infectious(m, day) && !isolated(m, day)) quanta += mult[m]
     if (quanta === 0) return
     const k = (quanta * qp * hoursOverAch) / volume
     for (const m of members) {
-      if (state[m] === ST.D || (!home && isolated(m, day))) continue
+      if (state[m] === ST.D || isolated(m, day)) continue
       const s = suscOf(m)
       if (s > 0) addHazard(m, k * s, room)
     }
   }
 
-  /** The market: traders are there all day, shoppers for a short trip, at overlapping times. */
-  const exposeMarket = (day: number, inv: number) => {
-    const h = TOWN_HOURS
-    const todays = shoppers[day % 7]
-    let qT = 0
-    let qS = 0
-    for (const m of L.traders) if (infectious(m, day) && !isolated(m, day)) qT += mult[m]
-    for (const m of todays) if (infectious(m, day) && !isolated(m, day)) qS += mult[m]
-    if (qT + qS === 0) return
-    const unit = (qp * inv) / p.marketVolume
-    // A shopper overlaps with another shopper for shopper²/trader hours on average
-    const shopOverlap = (h.marketShopper * h.marketShopper) / h.marketTrader
-    const kTrader = unit * (qT * h.marketTrader + qS * h.marketShopper)
-    const kShopper = unit * (qT * h.marketShopper + qS * shopOverlap)
-    for (const m of L.traders) {
-      if (state[m] === ST.D || isolated(m, day)) continue
-      const s = suscOf(m)
-      if (s > 0) addHazard(m, kTrader * s, L.marketRoom)
+  /**
+   * An apartment: everyone shares the night; in the day, two people share the air only
+   * while both are in (the shorter of their two stays). Someone isolated at home is in all day.
+   */
+  const exposeApartment = (k: number, day: number, weekday: boolean, invNight: number, invDay: number) => {
+    const members = L.homeMembers[k]
+    const dayHours = (i: number) => (isolated(i, day) ? HOURS.homeDay : homeDayHours(L.agents[i], weekday))
+    for (const src of members) {
+      if (!infectious(src, day)) continue
+      const hs = dayHours(src)
+      const unit = (mult[src] * qp) / p.homeVolume
+      for (const m of members) {
+        if (m === src || state[m] === ST.D) continue
+        const s = suscOf(m)
+        if (s <= 0) continue
+        const hrs = HOURS.night * invNight + Math.min(hs, dayHours(m)) * invDay
+        addHazard(m, unit * hrs * s, L.homeRoom[k])
+      }
     }
-    for (const m of todays) {
-      if (state[m] === ST.D || isolated(m, day)) continue
-      const s = suscOf(m)
-      if (s > 0) addHazard(m, kShopper * s, L.marketRoom)
+  }
+
+  /** Evaluates one person for TB: active TB is treated, latent infection is offered preventive treatment. */
+  const evaluate = (m: number, day: number, startShare: number, alreadyTested = false) => {
+    const s = state[m]
+    if (s === ST.I) {
+      startTreatment(m, day, 'traced')
+      return
+    }
+    if ((s !== ST.E && s !== ST.L) || tptOffered[m]) return
+    if ((!alreadyTested && !rng.chance(p.igraSensitivity)) || !rng.chance(startShare)) return
+    tptOffered[m] = 1
+    totals.tptStarted++
+    if (rng.chance(tptComplete) && rng.chance(p.tptEfficacy)) {
+      setState(m, ST.R, day, 'tpt-cleared')
+      totals.tptCleared++
+    } else {
+      events[m].push({ day, kind: 'tpt-started', from: s as StateCode, to: s as StateCode })
     }
   }
 
   const traceContacts = (index: number, day: number) => {
-    if (!c.tptEnabled) return
+    if (!c.contactInvestigation) return
     let contacts: number[]
     if (homogeneous) {
       contacts = []
@@ -357,26 +421,35 @@ export function runAbm(opts: AbmOptions): AbmResult {
       const a = L.agents[index]
       const set = new Set<number>(L.homeMembers[a.household])
       if (a.workplace >= 0) for (const m of L.workMembers[a.workplace]) set.add(m)
-      if (a.role === 'trader') for (const m of L.traders) set.add(m)
       if (a.role === 'clinic') for (const m of L.clinicStaff) set.add(m)
+      if (a.role === 'shelterStaff') for (const m of L.shelterStaff) set.add(m)
       set.delete(index)
       contacts = [...set]
     }
     for (const m of contacts) {
-      const s = state[m]
-      if (s === ST.I || s === ST.T || s === ST.D) continue
-      if (!rng.chance(c.tptCoverage)) continue
-      const completes = rng.chance(c.tptCompletion)
-      if ((s === ST.E || s === ST.L) && completes && rng.chance(p.tptEfficacy)) {
-        setState(m, ST.R, day, 'tpt-cleared')
-        totals.tptCleared++
-      } else {
-        events[m].push({ day, kind: 'tpt-started', from: s as StateCode, to: s as StateCode })
-      }
+      if (state[m] === ST.T || state[m] === ST.D) continue
+      // Contacts far from care complete the evaluation less often
+      if (!rng.chance(prob(odds(c.contactEvaluated) * accessOf(m).referralOdds))) continue
+      evaluate(m, day, p.contactTreatmentStart)
     }
   }
 
-  const startTreatment = (i: number, day: number, kind: 'diagnosed' | 'screened') => {
+  /** Latent TB testing: a share of residents is tested each year; positives are referred. */
+  const testResidents = (day: number) => {
+    for (let i = 0; i < n; i++) {
+      const s = state[i]
+      if (s === ST.T || s === ST.D || !rng.chance(p.ltbiTestUptake)) continue
+      if (s !== ST.I && s !== ST.E && s !== ST.L) continue // a negative test
+      if (s !== ST.I && tptOffered[i]) continue
+      // Active TB is also picked up by the evaluation (chest X-ray) after a positive test
+      if (!rng.chance(p.igraSensitivity)) continue
+      if (!rng.chance(prob(odds(p.ltbiReferralCompletion) * accessOf(i).referralOdds))) continue
+      if (s === ST.I) startTreatment(i, day, 'traced')
+      else evaluate(i, day, p.ltbiTreatmentStart, true)
+    }
+  }
+
+  const startTreatment = (i: number, day: number, kind: 'diagnosed' | 'screened' | 'traced') => {
     setState(i, ST.T, day, kind)
     txStart[i] = day
     const shares = accessOf(i)
@@ -394,6 +467,7 @@ export function runAbm(opts: AbmOptions): AbmResult {
     newDiagnoses[day]++
     totals.diagnoses++
     if (kind === 'screened') totals.screenDetected++
+    if (kind === 'traced') totals.traced++
     traceContacts(i, day)
   }
 
@@ -410,7 +484,7 @@ export function runAbm(opts: AbmOptions): AbmResult {
   }
   record(0)
 
-  const h = TOWN_HOURS
+  const carOf = new Int16Array(n)
   for (let day = 1; day <= days; day++) {
     hazard.fill(0)
     bestContrib.fill(0)
@@ -441,38 +515,61 @@ export function runAbm(opts: AbmOptions): AbmResult {
       homeFlag.fill(0)
       workFlag.fill(0)
       let any = false
-      let anyOut = false
+      let anyCommuter = false
+      let anyDayRoom = false
       for (let i = 0; i < n; i++) {
         if (!infectious(i, day)) continue
         any = true
         const a = L.agents[i]
+        if (a.sheltered && isolated(i, day)) continue // moved to a single room
         homeFlag[a.household] = 1
         if (isolated(i, day)) continue
-        anyOut = true
         if (a.workplace >= 0) workFlag[a.workplace] = 1
+        if (a.role === 'commuter') anyCommuter = true
+        if ((a.sheltered && a.role !== 'commuter') || a.role === 'shelterStaff') anyDayRoom = true
       }
       if (any) {
-        const homeDayHours = weekday ? h.homeEveningWeekday : h.homeDayWeekend
         for (let k = 0; k < L.homeMembers.length; k++) {
           if (!homeFlag[k]) continue
-          const night = rng.chance(c.nightWindowsOpenShare) ? invOpen : invClosed
-          exposeRoom(L.homeMembers[k], L.homeRoom[k], h.homeNight * night + homeDayHours * dayInv(), p.homeVolume, day, true)
+          if (L.rooms[L.homeRoom[k]].kind === 'dorm') {
+            exposeRoom(L.homeMembers[k], L.homeRoom[k], HOURS.night * invShelter, L.rooms[L.homeRoom[k]].volume, day)
+          } else {
+            const night = rng.chance(p.nightWindowsOpenShare) ? invOpen : invClosed
+            exposeApartment(k, day, weekday, night, dayInv())
+          }
         }
       }
-      if (anyOut && weekday) {
+      if (any && weekday) {
         for (let w = 0; w < L.workMembers.length; w++) {
-          if (workFlag[w]) exposeRoom(L.workMembers[w], L.workRoom[w], h.work * dayInv(), L.rooms[L.workRoom[w]].volume, day, false)
+          if (workFlag[w]) exposeRoom(L.workMembers[w], L.workRoom[w], HOURS.work * dayInv(), L.rooms[L.workRoom[w]].volume, day)
         }
       }
-      if (anyOut && isMarketDay(day)) exposeMarket(day, dayInv())
-      // Clinic: staff share the consulting room with each patient diagnosed yesterday
-      let clinicQuanta = 0
-      for (let i = 0; i < n; i++) if (state[i] === ST.T && txStart[i] === day - 1) clinicQuanta += p.quantaPerHour * mult[i]
-      if (clinicQuanta > 0) {
-        const k = (clinicQuanta * p.breathingRate * h.clinicVisit) / (p.achMechanical * p.clinicVolume)
-        for (const m of L.clinicStaff) {
-          const s = suscOf(m)
-          if (s > 0) addHazard(m, k * s, L.clinicRoom)
+      // Subway: commuters spread at random over the cars, morning and evening
+      if (anyCommuter && weekday) {
+        for (let ride = 0; ride < 2; ride++) {
+          const cars: number[][] = Array.from({ length: SUBWAY_CARS }, () => [])
+          for (const m of L.commuters) {
+            carOf[m] = rng.int(SUBWAY_CARS)
+            cars[carOf[m]].push(m)
+          }
+          cars.forEach((members, k) => exposeRoom(members, L.subwayRoom[k], HOURS.subwayRide * invSubway, p.subwayCarVolume, day))
+        }
+      }
+      // Shelter day room: residents who are not at work every day, staff on weekdays
+      if (anyDayRoom) {
+        const members = weekday ? L.shelterDay.concat(L.shelterStaff) : L.shelterDay
+        exposeRoom(members, L.dayRoom, HOURS.shelterDay * invShelter, p.shelterDayRoomVolume, day)
+      }
+      // Chest center: staff share the examination room with each patient diagnosed yesterday
+      if (c.chestCenterOpen) {
+        let clinicQuanta = 0
+        for (let i = 0; i < n; i++) if (state[i] === ST.T && txStart[i] === day - 1) clinicQuanta += p.quantaPerHour * mult[i]
+        if (clinicQuanta > 0) {
+          const k = (clinicQuanta * p.breathingRate * HOURS.clinicVisit) / (p.achMechanical * p.clinicVolume)
+          for (const m of L.clinicStaff) {
+            const s = suscOf(m)
+            if (s > 0) addHazard(m, k * s, L.clinicRoom)
+          }
         }
       }
     }
@@ -484,12 +581,20 @@ export function runAbm(opts: AbmOptions): AbmResult {
         const kind = state[i] === ST.S ? 'infected' : 'reinfected'
         setState(i, ST.E, day, kind, bestRoom[i])
         newInfections[day]++
-        totals.infections++
+        totals.infectionEvents++
+        if (kind === 'reinfected') totals.reinfections++
+        if (!everInfected[i]) {
+          everInfected[i] = 1
+          totals.peopleInfected++
+        }
       }
     }
 
-    // ---------------------------------------------- 3. natural history and care
-    const screenToday = c.screeningEnabled && day % Math.max(1, Math.round(c.screeningIntervalDays)) === 0
+    // ---------------------------------------------- 3. programs
+    if (c.ltbiTesting && day % 365 === 30) testResidents(day)
+    const screenToday = c.shelterScreening && day % Math.max(1, Math.round(c.shelterScreeningIntervalDays)) === 0
+
+    // ---------------------------------------------- 4. natural history and care
     for (let i = 0; i < n; i++) {
       const s = state[i]
       const last = events[i][events[i].length - 1]
@@ -503,7 +608,7 @@ export function runAbm(opts: AbmOptions): AbmResult {
         if (rng.chance(pL)) becomeActive(i, day, 'active')
       } else if (s === ST.I) {
         const hI = hDiag[i] + hCure + hDie
-        if (screenToday && rng.chance(sens)) {
+        if (screenToday && L.agents[i].sheltered && rng.chance(p.screenSensitivityCXR)) {
           startTreatment(i, day, 'screened')
         } else if (rng.chance(1 - Math.exp(-hI))) {
           const u = rng.next() * hI

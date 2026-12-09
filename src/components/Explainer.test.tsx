@@ -9,7 +9,7 @@ describe('Explainer', () => {
     const sections = screen.getAllByRole('article')
     expect(sections).toHaveLength(7)
     const limits = screen.getByRole('note')
-    for (const t of ['Illustrative setting.', 'Not calibrated to any real town.', 'Not a forecast.', 'Not medical advice.']) {
+    for (const t of ['Illustrative setting.', 'Borrowed effects.', 'Not a forecast.', 'Not medical advice.']) {
       expect(within(limits).getByText(t)).toBeInTheDocument()
     }
     // every citation number points at an existing source entry

@@ -1,7 +1,7 @@
 import { defaultParamValues, PARAMS, type Param, type ParamCategory, type ParamKey, wellsRiley } from './params.ts'
-import { delayRatioFromOR, householdAccess, townAccess } from './access.ts'
+import { accessByArea, delayRatioFromOR, neighborhoodAccess } from './access.ts'
 import { DEFAULT_CONTROLS } from './controls.ts'
-import { buildTown } from './setting.ts'
+import { BUILDINGS } from './setting.ts'
 
 /** Per-hour infection probability for one susceptible sharing air with one untreated case. */
 export function perHourRisk(volume: number, ach: number): number {
@@ -74,10 +74,12 @@ export function buildParametersMarkdown(): string {
   lines.push('| Setting | Volume (m³) | Windows closed | Windows open | Mechanical (12 ACH) |')
   lines.push('|---|---|---|---|---|')
   const rooms: [string, number][] = [
-    ['Home', P.homeVolume.value],
+    ['Apartment', P.homeVolume.value],
     ['Workplace of 30', P.workplaceVolumePerPerson.value * 30],
-    ['Covered market', P.marketVolume.value],
-    ['Clinic consulting room', P.clinicVolume.value],
+    ['Subway car', P.subwayCarVolume.value],
+    ['Shelter dormitory room (14 beds)', P.dormVolumePerBed.value * 14],
+    ['Shelter day room', P.shelterDayRoomVolume.value],
+    ['Chest center examination room', P.clinicVolume.value],
   ]
   for (const [name, v] of rooms) {
     lines.push(
@@ -86,7 +88,7 @@ export function buildParametersMarkdown(): string {
   }
   lines.push('')
   lines.push(
-    'A night (9 h) in a closed-up home with an untreated family member therefore carries a risk of about ' +
+    'A night (9 h) in a closed-up apartment with an untreated family member therefore carries a risk of about ' +
       pct(wellsRiley(P.quantaPerHour.value, P.breathingRate.value, 9, P.homeVolume.value, closed)) +
       '; with the windows open it is about ' +
       pct(wellsRiley(P.quantaPerHour.value, P.breathingRate.value, 9, P.homeVolume.value, open)) +
@@ -115,58 +117,58 @@ export function buildParametersMarkdown(): string {
     '- **Self-cure and untreated mortality:** Tiemersma 2011 implies 0.1/yr and 0.23/yr; Ragonnet 2022 uses 0.18–0.29/yr and 0.34–0.45/yr for smear-positive TB (a shorter, more lethal course). The model uses Tiemersma and puts Ragonnet at the top of the range.',
   )
   lines.push(
-    '- **Latency by age:** Ragonnet 2017 (via Ragonnet 2022) gives much faster stabilisation and early progression for ages 0–14 than for 15+. The town models residents aged 15 and over only, with the 15+ values (see DECISIONS.md).',
+    '- **Latency by age:** Ragonnet 2017 (via Ragonnet 2022) gives much faster stabilisation and early progression for ages 0–14 than for 15+. The neighborhood models residents aged 15 and over only, with the 15+ values (see DECISIONS.md).',
   )
   lines.push(
     '- **Infectiousness (quanta/h):** Riley’s ward average 1.25, Escombe’s HIV-positive ward 8.2 (6× higher), an office outbreak 13, and single outliers above 200. The default is the conservative Riley average.',
   )
   lines.push(
-    '- **Preventive treatment efficacy:** IUAT (24 weeks of isoniazid) about two-thirds; Cochrane pooled RR 0.40 (60% efficacy). Completion ranges from 69% (9 months isoniazid) to 82% (3HP).',
+    '- **Preventive treatment efficacy:** IUAT (24 weeks of isoniazid) about two-thirds; Cochrane pooled RR 0.40 (60% efficacy). 3HP and 4R were non-inferior to 9H in trials (Sterling 2011, Menzies 2018), so all regimens share one efficacy.',
   )
   lines.push(
-    '- **Treatment success:** 81% (2016) → 88% (2023) in WHO 2025; WHO 2026 reports 90%.',
+    '- **Preventive treatment completion:** trials report 69% (9H) and 82.1% (3HP) (Sterling 2011); NYC chest centers reported 34% (9H, historical) and 65% (3HP, clinic-observed) (Stennis 2016), and 88% for video-observed 3HP (Lam 2018). The model uses the NYC values and puts the trial values at the other end of each range.',
   )
   lines.push(
-    '- **Distance and dropping out of treatment:** Watumo 2022 (southern Ethiopia) found 6 times the hazard at ≥ 10 km; a Kampala cohort (Kim et al. 2020, not used) found people living 2 km or more away were *less* likely to be lost to follow-up but more likely to die. The model uses Watumo, with its wide confidence interval as the range.',
+    '- **Video DOT:** in NYC, completion with VDOT was similar to in-person DOT (96% vs 97%, Chuck 2016); NYC telehealth patients completed more often (95% vs 88%, Gao 2025); in England, video observation more than doubled the share with ≥ 80% of doses observed (Story 2019, not used directly). The model gives VDOT no direct effect on completion and lets it remove the travel-time effect.',
   )
   lines.push(
-    '- **Catastrophic costs:** WHO reports about 50% of TB-affected households worldwide; Wingfield 2014 found 39% in Lima. The model uses 50% with 39% as the low end.',
+    '- **Travel and dropping out of treatment:** no high-income study was found. McNabb 2024 (South Africa) found adjusted OR 1.91 at more than 60 km; a Kampala cohort (Robsky 2020, not used) found people living 2 km or more away were *less* likely to be lost to follow-up. The model uses McNabb with the range starting at no effect.',
   )
   lines.push('')
   lines.push('## How the access effects are applied')
   lines.push('')
   lines.push(
-    '- **Delay.** Studies report the odds of a longer-than-median delay. Assuming exponentially distributed delays, an odds ratio OR becomes a ratio of mean delays ln 2 / −ln(OR/(1+OR)): distance OR 1.39 → ×' +
-      fmt(delayRatioFromOR(P.distanceDelayOR.value)) +
-      ', low income OR 1.23 → ×' +
-      fmt(delayRatioFromOR(P.costDelayOR.value)) +
+    '- **Travel time.** Each building has a one-way travel time to the chest center (an ASSUMPTION about the invented map). Closing the chest center adds 40 minutes for everyone (the next one is further by subway). The sourced effects apply at 30 minutes or more (Liu 2026 compared more and less than 30 minutes).',
+  )
+  lines.push(
+    '- **Delay.** Studies report the odds of a long delay. Assuming exponentially distributed delays and a cut-off near the median, an odds ratio OR becomes a ratio of mean delays ln 2 / −ln(OR/(1+OR)): travel OR 1.34 → ×' +
+      fmt(delayRatioFromOR(P.travelDelayOR.value)) +
       '.',
   )
   lines.push(
-    '- **Stopping treatment early.** Distance acts as a hazard ratio on the share who stop: P = 1 − (1 − P₀)^HR. Catastrophic costs and cash support multiply or divide the odds.',
+    '- **Stopping treatment early and latent TB referrals.** Being far multiplies the odds of stopping treatment (in-person observation) and the odds of completing a latent TB referral or a contact evaluation. VDOT removes the travel effect on stopping treatment.',
   )
   lines.push(
-    '- **Calibration.** The diagnosis delay and adherence levers are town averages (Bello 2019 pooled a mean over all patients; WHO treatment success is an average over all patients). The model finds the values for a household near the clinic without catastrophic costs so that the town averages match the levers, then applies the ratios above. Cash support and outreach then change the averages.',
+    '- **Calibration.** The diagnosis delay and completion levers are neighborhood averages with the chest center open. The model finds the values for a resident near care so that the averages match the levers, then applies the ratios above. Closing the chest center or adding VDOT then changes the averages.',
   )
-  const town = townAccess(defaultParamValues(), DEFAULT_CONTROLS, buildTown().households)
-  const ex = (far: boolean, cost: boolean) => householdAccess(defaultParamValues(), DEFAULT_CONTROLS, { far, costBurden: cost }, town.reference)
+  const base = neighborhoodAccess(defaultParamValues(), DEFAULT_CONTROLS)
+  const shut = neighborhoodAccess(defaultParamValues(), { ...DEFAULT_CONTROLS, chestCenterOpen: false })
+  const areaOpen = accessByArea(defaultParamValues(), DEFAULT_CONTROLS)
+  const areaClosed = accessByArea(defaultParamValues(), { ...DEFAULT_CONTROLS, chestCenterOpen: false })
+  const farPeople = BUILDINGS.filter((b) => b.area === 'far').reduce((a, b) => a + b.people, 0)
   lines.push('')
-  lines.push('| Household (baseline levers) | Mean delay to diagnosis | Finish treatment | Stop early | Die on treatment |')
+  lines.push('| Residents (baseline levers) | Travel, one way | Mean delay to diagnosis | Finish treatment | Stop early |')
   lines.push('|---|---|---|---|---|')
-  for (const [name, far, cost] of [
-    ['Near the clinic, costs manageable', false, false],
-    ['Near the clinic, catastrophic costs', false, true],
-    ['10 km or more away, costs manageable', true, false],
-    ['10 km or more away, catastrophic costs', true, true],
+  for (const [name, g] of [
+    ['Chest center side of the expressway, center open', areaOpen.near],
+    [`Across the expressway (${farPeople} residents), center open`, areaOpen.far],
+    ['Chest center side, center closed', areaClosed.near],
+    ['Across the expressway, center closed', areaClosed.far],
   ] as const) {
-    const a = ex(far, cost)
-    lines.push(`| ${name} | ${Math.round(a.delayDays)} days | ${pct(a.complete)} | ${pct(a.incomplete)} | ${pct(a.death)} |`)
+    lines.push(`| ${name} | ${Math.round(g.minutes)} min | ${Math.round(g.delayDays)} days | ${pct(g.complete)} | ${pct(g.incomplete)} |`)
   }
-  lines.push(`| **Town average** | ${Math.round(town.meanDelay)} days | ${pct(town.complete)} | ${pct(town.incomplete)} | ${pct(town.death)} |`)
-  lines.push('')
-  lines.push(
-    'For comparison, Watumo 2022 observed 2.4% lost to follow-up below 10 km and 20.5% at 10 km or more.',
-  )
+  lines.push(`| **Neighborhood average, open** | | ${Math.round(base.meanDelay)} days | ${pct(base.complete)} | ${pct(base.incomplete)} |`)
+  lines.push(`| **Neighborhood average, closed** | | ${Math.round(shut.meanDelay)} days | ${pct(shut.complete)} | ${pct(shut.incomplete)} |`)
   lines.push('')
   return lines.join('\n')
 }

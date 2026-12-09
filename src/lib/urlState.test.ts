@@ -16,31 +16,37 @@ describe('shareable scenario URLs', () => {
   it('round-trips a full plan and seed', () => {
     const plan = {
       ...DEFAULT_CONTROLS,
-      screeningEnabled: true,
-      screeningMethod: 'cxr' as const,
-      screeningIntervalDays: 90,
-      tptEnabled: true,
-      tptCoverage: 0.6,
-      tptCompletion: 0.9,
-      adherence: 0.95,
-      nightWindowsOpenShare: 0.5,
+      chestCenterOpen: false,
+      vdot: true,
+      contactInvestigation: true,
+      contactEvaluated: 0.85,
+      ltbiTesting: true,
+      regimen: '4R' as const,
+      shelterScreening: true,
+      shelterScreeningIntervalDays: 90,
+      adherence: 0.9,
       diagnosisDelayDays: 30,
-      cashSupport: true,
-      outreach: true,
     }
     const s = encodeScenario(plan, 7, 142, 'veryHigh')
-    expect(s).toBe('?delay=30&screen=cxr&every=90&tpt=60%2C90&finish=95&windows=50&cash=1&outreach=1&inf=veryHigh&seed=7')
+    expect(s).toBe('?delay=30&closed=1&vdot=1&contacts=85&ltbi=4R&shelter=90&finish=90&inf=veryHigh&seed=7')
     expect(decodeScenario(s)).toEqual({ controls: plan, seed: 7, infectiousness: 'veryHigh' })
+    // a regimen choice without testing is kept too
+    const r = { ...DEFAULT_CONTROLS, regimen: '9H' as const }
+    expect(encodeScenario(r, null, 142)).toBe('?regimen=9H')
+    expect(decodeScenario('?regimen=9H').controls).toEqual(r)
   })
 
   it('clamps out-of-range values and ignores junk', () => {
-    const { controls, seed, infectiousness } = decodeScenario('?delay=1&cash=yes&outreach=0&windows=abc&screen=xray&finish=10&seed=-3&inf=extreme')
+    const { controls, seed, infectiousness } = decodeScenario('?delay=1&closed=yes&vdot=0&contacts=5&ltbi=6H&regimen=xx&shelter=1&finish=10&seed=-3&inf=extreme')
     expect(infectiousness).toBe('typical')
     expect(controls.diagnosisDelayDays).toBe(14)
-    expect(controls.cashSupport).toBe(false)
-    expect(controls.outreach).toBe(false)
-    expect(controls.nightWindowsOpenShare).toBe(DEFAULT_CONTROLS.nightWindowsOpenShare)
-    expect(controls.screeningEnabled).toBe(false)
+    expect(controls.chestCenterOpen).toBe(true)
+    expect(controls.vdot).toBe(false)
+    expect(controls.contactInvestigation).toBe(true)
+    expect(controls.contactEvaluated).toBe(0.3)
+    expect(controls.ltbiTesting).toBe(true)
+    expect(controls.regimen).toBe(DEFAULT_CONTROLS.regimen)
+    expect(controls.shelterScreeningIntervalDays).toBe(30)
     expect(controls.adherence).toBe(0.5)
     expect(seed).toBeNull()
   })

@@ -1,10 +1,10 @@
-import { CONTROL_BOUNDS, type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
+import { CONTROL_BOUNDS, type Controls, DEFAULT_CONTROLS, REGIMENS, type Regimen } from '../model/controls.ts'
 import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS, isInfectiousnessKey } from '../model/scenario.ts'
 
 /**
  * Shareable scenarios: the plan (and the live run's seed) live in the URL query string.
  * Only values that differ from the baseline are written, with short keys, e.g.
- * `?screen=cxr&every=90&tpt=80,82&cash=1&inf=high&seed=7`. Anything malformed or out of range is ignored
+ * `?closed=1&vdot=1&contacts=85&ltbi=3HP&shelter=90&inf=high&seed=7`. Anything malformed or out of range is ignored
  * or clamped, so a hand-edited link can never put the model outside its slider bounds.
  */
 
@@ -32,15 +32,13 @@ export function encodeScenario(
   const q = new URLSearchParams()
   const d = DEFAULT_CONTROLS
   if (c.diagnosisDelayDays !== d.diagnosisDelayDays) q.set('delay', String(Math.round(c.diagnosisDelayDays)))
-  if (c.screeningEnabled) {
-    q.set('screen', c.screeningMethod)
-    q.set('every', String(Math.round(c.screeningIntervalDays)))
-  }
-  if (c.tptEnabled) q.set('tpt', `${pct(c.tptCoverage)},${pct(c.tptCompletion)}`)
+  if (!c.chestCenterOpen) q.set('closed', '1')
+  if (c.vdot) q.set('vdot', '1')
+  if (c.contactInvestigation) q.set('contacts', pct(c.contactEvaluated))
+  if (c.ltbiTesting) q.set('ltbi', c.regimen)
+  else if (c.regimen !== d.regimen) q.set('regimen', c.regimen)
+  if (c.shelterScreening) q.set('shelter', String(Math.round(c.shelterScreeningIntervalDays)))
   if (c.adherence !== d.adherence) q.set('finish', pct(c.adherence))
-  if (c.nightWindowsOpenShare !== d.nightWindowsOpenShare) q.set('windows', pct(c.nightWindowsOpenShare))
-  if (c.cashSupport) q.set('cash', '1')
-  if (c.outreach) q.set('outreach', '1')
   if (infectiousness !== DEFAULT_INFECTIOUSNESS) q.set('inf', infectiousness)
   if (seed !== null && seed !== defaultSeed) q.set('seed', String(seed))
   const s = q.toString()
@@ -53,26 +51,30 @@ export function decodeScenario(search: string): UrlScenario {
   const c: Controls = { ...DEFAULT_CONTROLS }
   const delay = num(q.get('delay'))
   if (delay !== null) c.diagnosisDelayDays = Math.round(clamp(delay, B.diagnosisDelayDays))
-  const screen = q.get('screen')
-  if (screen === 'symptom' || screen === 'cxr') {
-    c.screeningEnabled = true
-    c.screeningMethod = screen
-    const every = num(q.get('every'))
-    if (every !== null) c.screeningIntervalDays = Math.round(clamp(every, B.screeningIntervalDays))
+  c.chestCenterOpen = q.get('closed') !== '1'
+  c.vdot = q.get('vdot') === '1'
+  const contacts = q.get('contacts')
+  if (contacts !== null) {
+    c.contactInvestigation = true
+    const v = num(contacts)
+    if (v !== null) c.contactEvaluated = clamp(v / 100, B.contactEvaluated)
   }
-  const tpt = q.get('tpt')
-  if (tpt !== null) {
-    const [cov, comp] = tpt.split(',').map((s) => num(s))
-    c.tptEnabled = true
-    if (cov != null) c.tptCoverage = clamp(cov / 100, B.tptCoverage)
-    if (comp != null) c.tptCompletion = clamp(comp / 100, B.tptCompletion)
+  const isRegimen = (v: string | null): v is Regimen => v !== null && (REGIMENS as string[]).includes(v)
+  const ltbi = q.get('ltbi')
+  if (ltbi !== null) {
+    c.ltbiTesting = true
+    if (isRegimen(ltbi)) c.regimen = ltbi
+  }
+  const regimen = q.get('regimen')
+  if (isRegimen(regimen)) c.regimen = regimen
+  const shelter = q.get('shelter')
+  if (shelter !== null) {
+    c.shelterScreening = true
+    const v = num(shelter)
+    if (v !== null) c.shelterScreeningIntervalDays = Math.round(clamp(v, B.shelterScreeningIntervalDays))
   }
   const finish = num(q.get('finish'))
   if (finish !== null) c.adherence = clamp(finish / 100, B.adherence)
-  const windows = num(q.get('windows'))
-  if (windows !== null) c.nightWindowsOpenShare = clamp(windows / 100, B.nightWindowsOpenShare)
-  c.cashSupport = q.get('cash') === '1'
-  c.outreach = q.get('outreach') === '1'
   const seedRaw = num(q.get('seed'))
   const seed = seedRaw !== null && Number.isInteger(seedRaw) && seedRaw > 0 && seedRaw < 2 ** 31 ? seedRaw : null
   const inf = q.get('inf')

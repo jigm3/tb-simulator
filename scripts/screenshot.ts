@@ -10,11 +10,12 @@
  *   <vp>-main-outbreak.png   main view at the peak of the default run's outbreak
  *   <vp>-main-5years.png     main view at the end of five years
  *   <vp>-story.png           an agent story popover
- *   <vp>-comparison.png      the scenario comparison, after a run
+ *   <vp>-comparison.png      the scenario comparison (video DOT + contact investigation), after a run
  *   <vp>-explainer.png       the explainer
  *   <vp>-light.png           main view at the outbreak peak, light theme
- *   <vp>-access.png          the "Reach and cost of care" controls with cash support and outreach on
- *   <vp>-tour-hamlets.png    the guided tour's "Reach the far hamlets" stop
+ *   <vp>-city.png            the citywide model: modeled vs reported cases by borough
+ *   <vp>-access.png          the "Travel to care" controls with the chest center closed
+ *   <vp>-tour-closure.png    the guided tour's "The chest center closes" stop
  *   <vp>-tornado.png         the sensitivity analysis for the comparison plan
  *   export-<theme>.png       the comparison PNG export (desktop pass), dark and light
  *
@@ -85,14 +86,19 @@ async function seek(page: Page, day: number) {
   await page.waitForTimeout(500)
 }
 
-/** Runs the screening + preventive treatment comparison, then exports it. */
+/** Turns on the comparison plan: video DOT and contact investigation. */
+async function setPlan(page: Page) {
+  await page.getByRole('switch', { name: /Video directly observed therapy/ }).click()
+  await page.getByRole('switch', { name: /^Contact investigation/ }).click()
+}
+
+/** Runs the comparison for that plan, then exports it. */
 async function compareAndExport(page: Page, theme: string) {
-  await page.getByRole('switch', { name: /screening/i }).first().click()
-  await page.getByRole('switch', { name: /preventive/i }).first().click()
+  await setPlan(page)
   const run = page.getByRole('button', { name: /Run 100/ })
   await run.scrollIntoViewIfNeeded()
   await run.click()
-  await page.getByText('Cases averted per five-year run').waitFor({ timeout: 120_000 })
+  await page.getByText('Cases averted per outbreak').waitFor({ timeout: 120_000 })
   await exportPng(page, theme)
 }
 
@@ -126,7 +132,7 @@ async function main(): Promise<void> {
           })
           await page.addInitScript((t) => localStorage.setItem('br-theme', t), theme)
           await page.goto(URL, { waitUntil: 'networkidle' })
-          await page.waitForSelector('canvas.town-canvas')
+          await page.waitForSelector('canvas.hood-canvas')
           await page.waitForTimeout(600)
 
           if (theme === 'light') {
@@ -149,13 +155,18 @@ async function main(): Promise<void> {
           await save(page, `${vp.name}-story`)
           await page.keyboard.press('Escape')
 
-          // Comparison: a plan with screening and preventive treatment
-          await page.getByRole('switch', { name: /screening/i }).first().click()
-          await page.getByRole('switch', { name: /preventive/i }).first().click()
+          // Citywide model
+          await page.locator('#city').scrollIntoViewIfNeeded()
+          await page.locator('#city .city-panel').first().waitFor({ timeout: 30_000 })
+          await page.waitForTimeout(800)
+          await save(page, `${vp.name}-city`, '#city')
+
+          // Comparison: video DOT and contact investigation
+          await setPlan(page)
           const run = page.getByRole('button', { name: /Run 100/ })
           await run.scrollIntoViewIfNeeded()
           await run.click()
-          await page.getByText('Cases averted per five-year run').waitFor({ timeout: 120_000 })
+          await page.getByText('Cases averted per outbreak').waitFor({ timeout: 120_000 })
           await page.waitForTimeout(300)
           await save(page, `${vp.name}-comparison`, '#compare')
 
@@ -171,21 +182,19 @@ async function main(): Promise<void> {
           await page.waitForTimeout(300)
           await save(page, `${vp.name}-tornado`, '#sensitivity')
 
-          // Access controls with both levers on
+          // Travel controls with the chest center closed
           await page.getByRole('button', { name: 'Reset to baseline' }).click()
-          await page.getByRole('switch', { name: /Cash support/ }).click()
-          await page.getByRole('switch', { name: /Outreach to the far hamlets/ }).click()
+          await page.getByRole('switch', { name: /Neighborhood chest center open/ }).click()
           await page.waitForTimeout(300)
-          await save(page, `${vp.name}-access`, 'fieldset:has(legend:text("Reach and cost of care"))')
+          await save(page, `${vp.name}-access`, 'fieldset:has(legend:text("Travel to care"))')
 
-          // Guided tour, third stop
-          await page.evaluate("window.scrollTo(0, 0)")
+          // Guided tour, second stop
+          await page.evaluate('window.scrollTo(0, 0)')
           await page.getByRole('button', { name: 'Take the guided tour' }).click()
           await page.getByRole('button', { name: 'Next' }).click()
-          await page.getByRole('button', { name: 'Next' }).click()
-          await page.getByRole('heading', { name: 'Reach the far hamlets' }).waitFor()
+          await page.getByRole('heading', { name: 'The chest center closes' }).waitFor()
           await page.waitForTimeout(2500)
-          await save(page, `${vp.name}-tour-hamlets`)
+          await save(page, `${vp.name}-tour-closure`)
           await page.close()
         }
       }

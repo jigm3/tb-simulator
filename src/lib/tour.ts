@@ -13,54 +13,55 @@ export interface TourStop {
   day: number
 }
 
-const FIND_SOONER: Controls = {
+const ALL_PROGRAMS: Controls = {
   ...DEFAULT_CONTROLS,
-  screeningEnabled: true,
-  screeningMethod: 'cxr',
-  screeningIntervalDays: 90,
-  diagnosisDelayDays: 30,
-  tptEnabled: true,
+  vdot: true,
+  contactInvestigation: true,
+  contactEvaluated: 0.85,
+  ltbiTesting: true,
+  shelterScreening: true,
+  shelterScreeningIntervalDays: 90,
 }
 
 /** Preset scenarios, each set on the same run so the differences come from the plan. */
 export const TOUR: TourStop[] = [
   {
-    title: 'No extra measures',
+    title: 'One case, no extra programs',
     body:
-      'A small town of 600 adults. A few people already have TB that has not been diagnosed, as national surveys find in many countries. Ordinary care-seeking takes about three months on average, longer for families far from the clinic, and windows stay shut at night. Watch the homes at night: households share the same air for hours.',
+      'An illustrative New York neighborhood of about 2,000 adults. One resident has infectious TB that has not been diagnosed. About 1 in 12 residents already carries a dormant infection from long ago, as the citywide model suggests for the boroughs with the highest rates. Watch the apartments at night, the subway at rush hour and the shelter day room: people share the same air for hours.',
     plan: DEFAULT_CONTROLS,
     infectiousness: 'typical',
     day: 0,
   },
   {
-    title: 'Find cases sooner',
+    title: 'The chest center closes',
     body:
-      'Door-to-door chest X-ray screening every 3 months, faster diagnosis (30 days on average), and preventive treatment offered to the household and workmates of each case. Infectious people spend less time sharing air, and the people they did infect are protected before they fall ill.',
-    plan: FIND_SOONER,
+      'The neighborhood chest center shuts, so everyone travels about 40 minutes further to the next one. Studies link travel of more than 30 minutes to longer delays before diagnosis and to more people stopping treatment. Look at the table under "Travel to care": everyone now counts as far from care.',
+    plan: { ...DEFAULT_CONTROLS, chestCenterOpen: false },
     infectiousness: 'typical',
     day: 0,
   },
   {
-    title: 'Reach the far hamlets',
+    title: 'Video DOT and contact investigation',
     body:
-      'Hill Farms and Far Valley are 12 and 19 km from the clinic. People there wait longer to be diagnosed and stop treatment early far more often (about 1 in 5, against 1 in 30 in town, close to what a study in Ethiopia measured). This plan adds cash support for everyone on treatment and community health workers in the hamlets. Look at the table under "Reach and cost of care": it changes who finishes treatment much more than the number of cases.',
-    plan: { ...DEFAULT_CONTROLS, cashSupport: true, outreach: true },
+      'Treatment is observed by video instead of in person, which removes the trip to the chest center, and the contacts of every case are evaluated: household or dormitory, workmates and staff. Contacts with active TB start treatment; those with a dormant infection are offered the 3-month weekly regimen (3HP).',
+    plan: { ...DEFAULT_CONTROLS, vdot: true, contactInvestigation: true },
     infectiousness: 'typical',
     day: 0,
   },
   {
-    title: 'Fresher air at home',
+    title: 'Test for dormant TB, screen the shelter',
     body:
-      'Nothing about diagnosis changes. Home windows are open on most nights, so a household shares less of the same air. Home sizes and window habits here are assumptions, so treat the size of this effect with care.',
-    plan: { ...DEFAULT_CONTROLS, nightWindowsOpenShare: 0.8 },
+      'A quarter of residents are tested for TB infection each year (an assumption), and the shelter is screened by chest X-ray every 3 months. Many dormant infections are cleared, but each one had only a small yearly chance of turning into disease, so cases fall slowly. This is why programs that test for TB infection count the infections they treat as well as the cases.',
+    plan: { ...DEFAULT_CONTROLS, ltbiTesting: true, shelterScreening: true, shelterScreeningIntervalDays: 90 },
     infectiousness: 'typical',
     day: 0,
   },
   {
     title: 'If the TB is very infectious',
     body:
-      'Back to finding cases sooner, but now every case is as infectious as untreated HIV-positive patients on a hospital ward in Lima (Escombe 2008), about 6 times the typical figure. Without extra measures, the town now often has a real outbreak. The same plan stops far more cases here, which is why the comparison below reports the share of cases prevented and the chance of a large outbreak, not only a count.',
-    plan: FIND_SOONER,
+      'Every program on, but now every case is as infectious as untreated HIV-positive patients on a hospital ward in Lima (Escombe 2008), about 6 times the typical figure. Without extra programs, the neighborhood now often has a real outbreak. The same plan stops far more cases here, which is why the comparison below reports the share of cases prevented and the chance of a large outbreak, not only a count.',
+    plan: ALL_PROGRAMS,
     infectiousness: 'veryHigh',
     day: 0,
   },

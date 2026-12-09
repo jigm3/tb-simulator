@@ -12,5 +12,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/model/**/*.ts'],
+      exclude: ['src/model/**/*.test.ts'],
+      reporter: ['text', 'json-summary'],
+    },
   },
 })

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { TownView } from './components/TownView.tsx'
+import { NeighborhoodView } from './components/NeighborhoodView.tsx'
 import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
 import { InfectiousnessPicker } from './components/InfectiousnessPicker.tsx'
 import type { InfectiousnessKey } from './model/scenario.ts'
 import { Explainer } from './components/Explainer.tsx'
+import { CityModel } from './components/CityModel.tsx'
 import { Sensitivity } from './components/Sensitivity.tsx'
 import { EpiCurve } from './components/EpiCurve.tsx'
 import { Counters, PopulationBar, casesSoFar } from './components/LiveStats.tsx'
@@ -23,7 +24,7 @@ import './App.css'
 const DAYS = 5 * 365
 
 function App() {
-  // A shared link (?screen=cxr&every=90…) opens with that plan and run
+  // A shared link (?closed=1&vdot=1…) opens with that plan and run
   const [fromUrl] = useState(() => decodeScenario(typeof window === 'undefined' ? '' : window.location.search))
   const [plan, setPlan] = useState<Controls>(fromUrl.controls)
   const [seed, setSeed] = useState(fromUrl.seed ?? DEFAULT_SEED)
@@ -79,13 +80,14 @@ function App() {
   const comparison = useMemo(() => <Comparison plan={plan} infectiousness={inf} />, [plan, inf])
   const sensitivity = useMemo(() => <Sensitivity plan={plan} infectiousness={inf} />, [plan, inf])
   const explainer = useMemo(() => <Explainer />, [])
+  const city = useMemo(() => <CityModel />, [])
 
   return (
     <div className="app">
       <header className="site-header">
         <div className="brand">
           <h1>Breathing Room</h1>
-          <p className="tagline">How tuberculosis moves through a small town, and what slows it down.</p>
+          <p className="tagline">How tuberculosis moves through a New York City neighborhood, and what NYC Health programs change.</p>
         </div>
         <div className="header-actions">
           <button type="button" className="tour-launch" onClick={() => goTour(0)}>
@@ -96,16 +98,17 @@ function App() {
       </header>
 
       <main className="main-grid">
-        <section className="stage" aria-label="Town simulation">
+        <section className="stage" aria-label="Neighborhood simulation">
           {runs ? (
-            <TownView
+            <NeighborhoodView
               result={runs.plan}
               clock={pb.clock}
               day={day}
               reducedMotion={reducedMotion}
+              chestCenterOpen={runs.controls.chestCenterOpen}
             />
           ) : (
-            <div className="stage-placeholder">Preparing the town…</div>
+            <div className="stage-placeholder">Preparing the neighborhood…</div>
           )}
           <PlaybackBar
             playing={pb.playing}
@@ -120,11 +123,13 @@ function App() {
           />
           <div className="stage-foot">
             <p>
-              One simulated run (number {seed}) of an invented town of 600 adults. Each run plays out differently.{' '}
+              <strong>Illustrative neighborhood, not a real place:</strong> about 2,000 adults in an unnamed, invented New York neighborhood,
+              not calibrated to any real community. One simulated run (number {seed}), starting from one person with infectious TB; each run
+              plays out differently.{' '}
               {runs &&
                 (totalPlan <= startCases
-                  ? `In this run no one beyond the ${startCases === 1 ? 'person' : `${startCases} people`} ill at the start develops TB.`
-                  : `In this run, ${totalPlan} people have TB over five years, ${startCases} of them from the start.`)}
+                  ? `In this run no one else develops TB, and ${runs.plan.totals.peopleInfected} ${runs.plan.totals.peopleInfected === 1 ? 'person is' : 'people are'} infected.`
+                  : `In this run ${totalPlan} people develop TB over five years, counting the first case, and ${runs.plan.totals.peopleInfected} ${runs.plan.totals.peopleInfected === 1 ? 'person is' : 'people are'} infected.`)}
             </p>
             <button type="button" className="text-button" onClick={() => setSeed((s) => (s % 9973) + 1)}>
               Try another run
@@ -143,8 +148,8 @@ function App() {
                   ? {
                       plan: totalPlan,
                       baseline: totalBase,
-                      infPlan: runs.plan.totals.infections,
-                      infBaseline: runs.baseline.totals.infections,
+                      infPlan: runs.plan.totals.peopleInfected,
+                      infBaseline: runs.baseline.totals.peopleInfected,
                     }
                   : null
               }
@@ -166,6 +171,8 @@ function App() {
       {comparison}
 
       {sensitivity}
+
+      {city}
 
       {explainer}
     </div>

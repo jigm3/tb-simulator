@@ -3,47 +3,65 @@ import { isLegal, runAbm, ST, stateOnDay, type StateCode } from './abm.ts'
 import { DEFAULT_CONTROLS } from './controls.ts'
 import { buildOdeRates, IDX, initialState, solveOde } from './ode.ts'
 import { defaultParamValues } from './params.ts'
-import { buildTown, FAR_KM, HOODS, N_TOTAL } from './setting.ts'
+import { BUILDINGS, buildNeighborhood, CLOSURE_EXTRA_MINUTES, DORM_BEDS, N_TOTAL, SHELTER } from './setting.ts'
 
 describe('agent-based model', () => {
-  it('has about 600 residents in households, with a third or more far from the clinic', () => {
+  it('has about 2,000 residents in apartments and a shelter, some far from the chest center', () => {
     const r = runAbm({ seed: 1, days: 10 })
-    expect(r.agents).toHaveLength(600)
-    expect(N_TOTAL).toBe(600)
-    const town = buildTown()
-    // every resident belongs to exactly one household
+    expect(N_TOTAL).toBe(2000)
+    expect(r.agents).toHaveLength(N_TOTAL)
+    const nb = buildNeighborhood()
+    // every resident belongs to exactly one household (an apartment or a dormitory room)
     const seen = new Set<number>()
-    for (const h of town.households) for (const m of h.members) {
-      expect(seen.has(m)).toBe(false)
-      seen.add(m)
-      expect(r.agents[m].household).toBe(h.id)
-    }
-    expect(seen.size).toBe(600)
-    const far = r.agents.filter((a) => a.far).length / r.agents.length
-    expect(far).toBeGreaterThan(0.3)
-    expect(far).toBeLessThan(0.45)
-    for (const a of r.agents) expect(a.far).toBe(HOODS[a.hood].distanceKm >= FAR_KM)
-    // workplaces, the market and the clinic are all staffed
-    expect(town.workplaceMembers.every((m) => m.length >= 10)).toBe(true)
-    expect(town.traders.length).toBeGreaterThan(10)
-    expect(town.clinicStaff).toHaveLength(6)
-    // farmers only live in the farming hamlets
-    for (const a of r.agents) if (a.role === 'farmer') expect(HOODS[a.hood].rural).toBe(true)
+    for (const h of nb.households)
+      for (const m of h.members) {
+        expect(seen.has(m)).toBe(false)
+        seen.add(m)
+        expect(r.agents[m].household).toBe(h.id)
+        expect(r.agents[m].building).toBe(h.building)
+      }
+    expect(seen.size).toBe(N_TOTAL)
+    // building sizes match the map
+    BUILDINGS.forEach((b, bi) => expect(r.agents.filter((a) => a.building === bi)).toHaveLength(b.people))
+    // dormitory rooms hold at most DORM_BEDS; apartments 1–6
+    for (const h of nb.households) expect(h.size).toBeLessThanOrEqual(h.kind === 'dorm' ? DORM_BEDS : 6)
+    // shelter residents are exactly the shelter's building
+    for (const a of r.agents) expect(a.sheltered).toBe(a.building === SHELTER)
+    // the far buildings (and only they) are 30+ minutes away while the chest center is open
+    for (const a of r.agents) expect(a.far).toBe(BUILDINGS[a.building].area === 'far')
+    // staff and workplaces exist; staff live near the chest center
+    expect(nb.clinicStaff).toHaveLength(6)
+    expect(nb.shelterStaff).toHaveLength(8)
+    for (const id of [...nb.clinicStaff, ...nb.shelterStaff]) expect(BUILDINGS[r.agents[id].building].area).toBe('near')
+    expect(nb.workplaceMembers.every((m) => m.length >= 10)).toBe(true)
+    expect(nb.commuters.length).toBeGreaterThan(400)
+    // local workers have a workplace, nobody else does
+    for (const a of r.agents) expect(a.workplace >= 0).toBe(a.role === 'worker')
   })
 
-  it('the town is the same in every run; cost burden follows the sourced share', () => {
+  it('the neighborhood is the same in every run; closing the chest center moves everyone far from care', () => {
     const a = runAbm({ seed: 1, days: 1 })
     const b = runAbm({ seed: 99, days: 1 })
     expect(a.agents.map((x) => x.household)).toEqual(b.agents.map((x) => x.household))
-    const share = (r: typeof a) => r.agents.filter((x) => x.costBurden).length / r.agents.length
-    expect(share(a)).toBeGreaterThan(0.38)
-    expect(share(a)).toBeLessThan(0.62)
-    const none = runAbm({ seed: 1, days: 1, params: { ...defaultParamValues(), catastrophicCostShare: 0 } })
-    expect(share(none)).toBe(0)
+    const closed = runAbm({ seed: 1, days: 1, controls: { ...DEFAULT_CONTROLS, chestCenterOpen: false } })
+    closed.agents.forEach((x, i) => {
+      expect(x.minutes).toBe(a.agents[i].minutes + CLOSURE_EXTRA_MINUTES)
+      expect(x.far).toBe(true)
+    })
+  })
+
+  it('starts from one index case who is not staff', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = runAbm({ seed, days: 1 })
+      expect(r.counts[ST.I][0]).toBe(1)
+      const idx = r.events.findIndex((e) => e[0].to === ST.I)
+      expect(['clinic', 'shelterStaff']).not.toContain(r.agents[idx].role)
+    }
+    expect(runAbm({ seed: 1, days: 1, initialActive: 5 }).counts[ST.I][0]).toBe(5)
   })
 
   it('the same seed gives an identical run', () => {
-    const c = { ...DEFAULT_CONTROLS, tptEnabled: true, screeningEnabled: true }
+    const c = { ...DEFAULT_CONTROLS, contactInvestigation: true, shelterScreening: true, ltbiTesting: true }
     const a = runAbm({ seed: 42, controls: c })
     const b = runAbm({ seed: 42, controls: c })
     expect(JSON.stringify(a.events)).toBe(JSON.stringify(b.events))
@@ -54,7 +72,7 @@ describe('agent-based model', () => {
     expect(JSON.stringify(other.events)).not.toBe(JSON.stringify(a.events))
   })
 
-  it('daily counts always add up to the whole town', () => {
+  it('daily counts always add up to the whole neighborhood', () => {
     const r = runAbm({ seed: 7 })
     for (let d = 0; d <= r.days; d++) {
       let sum = 0
@@ -66,9 +84,10 @@ describe('agent-based model', () => {
   it('never makes an illegal state transition', () => {
     const controls = {
       ...DEFAULT_CONTROLS,
-      tptEnabled: true,
-      screeningEnabled: true,
-      screeningIntervalDays: 60,
+      contactInvestigation: true,
+      ltbiTesting: true,
+      shelterScreening: true,
+      shelterScreeningIntervalDays: 60,
       adherence: 0.5,
       diagnosisDelayDays: 30,
     }
@@ -157,16 +176,78 @@ describe('agent-based model', () => {
     })
   })
 
-  it('only clinic staff are infected at the clinic, and people early on treatment infect only at home', () => {
-    const params = { ...defaultParamValues(), quantaPerHour: 6 }
-    for (let seed = 1; seed <= 10; seed++) {
+  it('infections happen only in rooms each person actually uses', () => {
+    const params = { ...defaultParamValues(), quantaPerHour: 8.2 }
+    const nb = buildNeighborhood()
+    let checked = 0
+    for (let seed = 1; seed <= 12; seed++) {
       const r = runAbm({ seed, params })
-      const clinic = r.rooms.findIndex((x) => x.kind === 'clinic')
       r.events.forEach((evs, id) => {
-        for (const e of evs) if (e.room === clinic) expect(r.agents[id].role).toBe('clinic')
+        const a = r.agents[id]
+        for (const e of evs) {
+          if (e.room === undefined) continue
+          checked++
+          const room = r.rooms[e.room]
+          expect(room.kind).not.toBe('mixed')
+          if (room.kind === 'clinic') expect(a.role).toBe('clinic')
+          if (room.kind === 'subway') expect(a.role).toBe('commuter')
+          if (room.kind === 'work') expect(a.role).toBe('worker')
+          if (room.kind === 'dayroom') expect(a.role === 'shelterStaff' || (a.sheltered && a.role !== 'commuter')).toBe(true)
+          if (room.kind === 'dorm' || room.kind === 'home') expect(nb.households[a.household].kind).toBe(room.kind === 'dorm' ? 'dorm' : 'apartment')
+        }
       })
-      // infections at a workplace or the market only come from people who are out and about
-      for (const evs of r.events) for (const e of evs) if (e.room !== undefined) expect(r.rooms[e.room].kind).not.toBe('mixed')
+    }
+    expect(checked).toBeGreaterThan(20)
+  })
+
+  it('with the chest center closed, no one is infected there', () => {
+    const params = { ...defaultParamValues(), quantaPerHour: 8.2 }
+    for (let seed = 1; seed <= 8; seed++) {
+      const r = runAbm({ seed, params, controls: { ...DEFAULT_CONTROLS, chestCenterOpen: false } })
+      const clinic = r.rooms.findIndex((x) => x.kind === 'clinic')
+      for (const evs of r.events) for (const e of evs) expect(e.room).not.toBe(clinic)
+    }
+  })
+
+  it('programs leave a trace: contacts traced, infections cleared, shelter cases screened', () => {
+    const params = { ...defaultParamValues(), quantaPerHour: 8.2 }
+    const c = { ...DEFAULT_CONTROLS, contactInvestigation: true, contactEvaluated: 1, ltbiTesting: true, shelterScreening: true, shelterScreeningIntervalDays: 30 }
+    const t = { traced: 0, cleared: 0, started: 0, screened: 0 }
+    for (let seed = 1; seed <= 15; seed++) {
+      const r = runAbm({ seed, params, controls: c })
+      t.traced += r.totals.traced
+      t.cleared += r.totals.tptCleared
+      t.started += r.totals.tptStarted
+      t.screened += r.totals.screenDetected
+      r.events.forEach((evs, id) => {
+        for (const e of evs) if (e.kind === 'screened') expect(r.agents[id].sheltered).toBe(true)
+      })
+      expect(r.totals.tptCleared).toBeLessThanOrEqual(r.totals.tptStarted)
+    }
+    expect(t.cleared).toBeGreaterThan(50)
+    expect(t.traced).toBeGreaterThan(0)
+    // and nothing happens without the programs
+    const off = runAbm({ seed: 1, params })
+    expect(off.totals.tptStarted + off.totals.traced + off.totals.screenDetected).toBe(0)
+  })
+
+  it('counts each infected person once; repeat infections are counted separately', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const r = runAbm({ seed, params: { ...defaultParamValues(), quantaPerHour: 8.2 } })
+      let people = 0
+      let events = 0
+      let re = 0
+      for (const evs of r.events) {
+        const inf = evs.filter((e) => e.kind === 'infected' || e.kind === 'reinfected')
+        if (inf.length) people++
+        events += inf.length
+        re += inf.filter((e) => e.kind === 'reinfected').length
+      }
+      expect(r.totals.peopleInfected).toBe(people)
+      expect(r.totals.infectionEvents).toBe(events)
+      expect(r.totals.reinfections).toBe(re)
+      expect(r.totals.peopleInfected).toBeLessThanOrEqual(r.totals.infectionEvents)
+      expect(r.totals.peopleInfected).toBeLessThanOrEqual(r.agents.length)
     }
   })
 })

@@ -13,6 +13,7 @@ export interface ExportInput {
 }
 
 const WIDTH = 1600
+const pct = (v: number) => `${Math.round(v * 1000) / 10}%`
 const HEIGHT = 1000
 
 /** Colours are read from the page's CSS tokens, so the image matches the current theme. */
@@ -74,7 +75,7 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
   g.font = `400 18px ${SANS}`
   y = wrap(
     g,
-    `${s.runs} simulated runs of each scenario on the same random seeds: an invented town of 600 adults over five years, starting with about 4 in 1,000 ill with undiagnosed TB (Law 2020).${input.scenario ? ` ${input.scenario}` : ''}`,
+    `${s.runs} simulated runs of each scenario on the same random seeds: an illustrative New York City neighborhood of about 2,000 adults over five years, starting with one resident ill with undiagnosed TB.${input.scenario ? ` ${input.scenario}` : ''}`,
     P,
     y,
     WIDTH - 2 * P,
@@ -114,9 +115,9 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
   const colW = 380
   let ly = y
   const facts: [string, string][] = [
-    ['Cases averted per five-year run', `${fmt1(s.averted.mean)} avg · 90% of runs: ${signed(Math.round(s.averted.p05))} to ${signed(Math.round(s.averted.p95))}`],
+    ['Cases averted per outbreak', `${fmt1(s.averted.mean)} avg · 90% of runs: ${signed(Math.round(s.averted.p05))} to ${signed(Math.round(s.averted.p95))}`],
     ['TB cases, baseline → your plan', `${fmt1(s.casesBaseline.mean)} → ${fmt1(s.casesPlan.mean)} avg · medians ${Math.round(s.casesBaseline.p50)} → ${Math.round(s.casesPlan.p50)}`],
-    ['TB deaths per five-year run', `${s.deathsBaseline.mean.toFixed(2)} → ${s.deathsPlan.mean.toFixed(2)}`],
+    ['TB deaths per outbreak', `${s.deathsBaseline.mean.toFixed(2)} → ${s.deathsPlan.mean.toFixed(2)}`],
   ]
   for (const [k, v] of facts) {
     g.fillStyle = t.text3
@@ -173,7 +174,7 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
 
   g.fillStyle = t.text
   g.font = `600 19px ${SERIF}`
-  g.fillText('Cumulative TB cases from day 0, counting those ill at the start', cx, y + 6)
+  g.fillText('Cumulative TB cases, counting the first case', cx, y + 6)
   g.fillStyle = t.text3
   g.font = `400 14px ${SANS}`
   g.fillText('Thick line = median run · shaded band = middle 90% of runs · thin line = average', cx, y + 28)
@@ -252,7 +253,7 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
   const pr = PARAMS
   const after = wrap(
     g,
-    `Key parameters: ${input.q ?? pr.quantaPerHour.value} quanta/h per untreated case (Escombe 2008); 1.6 vs 28 air changes/h, windows shut vs open (Escombe 2007); early progression ${pr.earlyProgressionRate.value}/yr, late reactivation ${pr.lateReactivationRate.value}/yr (Ragonnet 2022); diagnosis delay 88 days (Bello 2019); treatment success 88% (WHO 2025); distance ≥10 km: OR 1.39 for long delay (Cai 2015), HR 6.06 for stopping treatment (Watumo 2022); catastrophic costs OR 1.7 (Wingfield 2014); cash support OR 1.77 (Richterman 2018); relapse 3.8% vs 16% after complete vs incomplete treatment (Menzies 2009); screening sensitivity 70.6% symptoms, 84.8% chest X-ray (Cochrane 2022). Town layout, room sizes, window habits and the effect of outreach are assumptions.`,
+    `Key parameters: ${input.q ?? pr.quantaPerHour.value} quanta/h per untreated case (Escombe 2008); ${pr.achWindowsClosed.value} vs ${pr.achWindowsOpen.value} air changes/h, windows shut vs open (Escombe 2007); early progression ${pr.earlyProgressionRate.value}/yr, late reactivation ${pr.lateReactivationRate.value}/yr (Ragonnet 2022); dormant infection at the start ${pct(pr.initialLatentPrevalence.value)} (fitted to NYC Health borough reports); treatment completion ${pct(pr.treatmentCompletion.value)} (NYC Health 2025); travel over ${pr.travelFarMinutes.value} min: OR ${pr.travelDelayOR.value} for delayed diagnosis (Liu 2026), OR ${pr.travelStopOR.value} for stopping treatment (McNabb 2024), OR ${pr.travelReferralOR.value} for finishing a referral (Campbell 2025); preventive treatment completed ${pct(pr.tptCompletion9H.value)} with 9H, ${pct(pr.tptCompletion3HP.value)} with 3HP (Stennis 2016), ${pct(pr.tptCompletion3HPVideo.value)} with video-observed 3HP (Lam 2018); relapse ${pct(pr.relapseAfterCompletion.value)} vs ${pct(pr.relapseAfterIncomplete.value)} after complete vs incomplete treatment (Menzies 2009). The neighborhood layout, room sizes, the subway, the shelter and the yearly testing uptake are assumptions.`,
     P,
     fy,
     WIDTH - 2 * P,
@@ -261,7 +262,7 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
   g.fillStyle = t.text3
   g.font = `400 13px ${SANS}`
   g.fillText(
-    'Illustrative model of an invented town: not calibrated to any real place, not a forecast, not medical advice. All sources: docs/PARAMETERS.md.',
+    'Illustrative neighborhood, not calibrated to any real community: not a forecast, not medical advice. All sources: docs/PARAMETERS.md.',
     P,
     Math.max(after + 6, HEIGHT - 22),
   )

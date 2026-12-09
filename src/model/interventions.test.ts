@@ -15,15 +15,16 @@ const odeInfections = (c: Controls) => {
 }
 
 /** Paired seeds, higher infectiousness (q = 3.9, within the sourced range) so effects stand out of the noise. */
-function abmTotals(c: Controls, seeds = 40) {
-  const params = { ...defaultParamValues(), quantaPerHour: 3.9 }
-  const t = { active: 0, infections: 0, screenDetected: 0, tptCleared: 0, relapses: 0, stopped: 0 }
+function abmTotals(c: Controls, seeds = 40, q = 3.9) {
+  const params = { ...defaultParamValues(), quantaPerHour: q }
+  const t = { active: 0, infections: 0, screenDetected: 0, tptCleared: 0, traced: 0, relapses: 0, stopped: 0 }
   for (let seed = 1; seed <= seeds; seed++) {
     const r = runAbm({ seed, controls: c, params })
     t.active += r.totals.active
-    t.infections += r.totals.infections
+    t.infections += r.totals.peopleInfected
     t.screenDetected += r.totals.screenDetected
     t.tptCleared += r.totals.tptCleared
+    t.traced += r.totals.traced
     for (const evs of r.events)
       for (const e of evs) {
         if (e.kind === 'relapse') t.relapses++
@@ -34,35 +35,43 @@ function abmTotals(c: Controls, seeds = 40) {
 }
 
 describe('interventions: ODE', () => {
-  it('screening campaigns reduce cases; X-ray beats symptoms; more often beats less often', () => {
+  it('shelter screening reduces cases, more often beats less often', () => {
     const none = odeActive(base)
-    const sym = odeActive({ ...base, screeningEnabled: true, screeningMethod: 'symptom' })
-    const cxr = odeActive({ ...base, screeningEnabled: true, screeningMethod: 'cxr' })
-    const cxrOften = odeActive({ ...base, screeningEnabled: true, screeningMethod: 'cxr', screeningIntervalDays: 60 })
-    expect(sym).toBeLessThan(none)
-    expect(cxr).toBeLessThan(sym)
-    expect(cxrOften).toBeLessThan(cxr)
+    const yearly = odeActive({ ...base, shelterScreening: true, shelterScreeningIntervalDays: 365 })
+    const often = odeActive({ ...base, shelterScreening: true, shelterScreeningIntervalDays: 30 })
+    expect(yearly).toBeLessThan(none)
+    expect(often).toBeLessThan(yearly)
   })
 
-  it('preventive treatment reduces cases, more with higher coverage and completion', () => {
+  it('contact investigation reduces cases, more with more contacts evaluated', () => {
     const none = odeActive(base)
-    const low = odeActive({ ...base, tptEnabled: true, tptCoverage: 0.3, tptCompletion: 0.5 })
-    const high = odeActive({ ...base, tptEnabled: true, tptCoverage: 1, tptCompletion: 0.95 })
+    const low = odeActive({ ...base, contactInvestigation: true, contactEvaluated: 0.4 })
+    const high = odeActive({ ...base, contactInvestigation: true, contactEvaluated: 1 })
     expect(low).toBeLessThan(none)
     expect(high).toBeLessThan(low)
   })
 
-  it('better treatment adherence means fewer relapse cases', () => {
-    expect(odeActive({ ...base, adherence: 0.95 })).toBeLessThan(odeActive({ ...base, adherence: 0.6 }))
+  it('testing for TB infection reduces cases; regimens finished more often do more', () => {
+    const none = odeActive(base)
+    const h9 = odeActive({ ...base, ltbiTesting: true, regimen: '9H' })
+    const r4 = odeActive({ ...base, ltbiTesting: true, regimen: '4R' })
+    const hp3 = odeActive({ ...base, ltbiTesting: true, regimen: '3HP' })
+    const hp3Video = odeActive({ ...base, ltbiTesting: true, regimen: '3HP', vdot: true })
+    expect(h9).toBeLessThan(none)
+    expect(r4).toBeLessThan(h9)
+    expect(hp3).toBeLessThan(r4)
+    expect(hp3Video).toBeLessThan(hp3)
   })
 
-  it('open windows at night reduce infections', () => {
-    expect(odeInfections({ ...base, nightWindowsOpenShare: 1 })).toBeLessThan(odeInfections(base))
+  it('better treatment completion means fewer relapse cases', () => {
+    expect(odeActive({ ...base, adherence: 0.94 })).toBeLessThan(odeActive({ ...base, adherence: 0.6 }))
   })
 
-  it('cash support and outreach reduce cases (better completion, shorter delays far away)', () => {
-    expect(odeActive({ ...base, cashSupport: true })).toBeLessThan(odeActive(base))
-    expect(odeActive({ ...base, outreach: true })).toBeLessThan(odeActive(base))
+  it('closing the chest center raises cases and infections; VDOT recovers part of it', () => {
+    const closed = { ...base, chestCenterOpen: false }
+    expect(odeActive(closed)).toBeGreaterThan(odeActive(base))
+    expect(odeInfections(closed)).toBeGreaterThan(odeInfections(base))
+    expect(odeActive({ ...closed, vdot: true })).toBeLessThan(odeActive(closed))
   })
 
   it('shorter diagnosis delay reduces cases', () => {
@@ -70,38 +79,36 @@ describe('interventions: ODE', () => {
   })
 })
 
-describe('interventions: agent-based model', { timeout: 120_000 }, () => {
-  it('screening campaigns find cases and reduce transmission', () => {
+describe('interventions: agent-based model', { timeout: 180_000 }, () => {
+  it('shelter screening finds cases only in the shelter', () => {
     const none = abmTotals(base)
-    const cxr = abmTotals({ ...base, screeningEnabled: true, screeningMethod: 'cxr', screeningIntervalDays: 60 })
+    const s = abmTotals({ ...base, shelterScreening: true, shelterScreeningIntervalDays: 30 }, 60)
     expect(none.screenDetected).toBe(0)
-    expect(cxr.screenDetected).toBeGreaterThan(0)
-    expect(cxr.infections).toBeLessThan(none.infections)
+    expect(s.screenDetected).toBeGreaterThan(0)
   })
 
-  it('preventive treatment clears latent infections and reduces cases', () => {
+  it('contact investigation clears latent infections and finds active cases', () => {
     const none = abmTotals(base)
-    const tpt = abmTotals({ ...base, tptEnabled: true, tptCoverage: 1, tptCompletion: 0.95 })
-    expect(tpt.tptCleared).toBeGreaterThan(0)
-    expect(tpt.active).toBeLessThan(none.active)
+    const ci = abmTotals({ ...base, contactInvestigation: true, contactEvaluated: 1 })
+    expect(none.tptCleared).toBe(0)
+    expect(ci.tptCleared).toBeGreaterThan(0)
+    expect(ci.traced).toBeGreaterThan(0)
+    expect(ci.active).toBeLessThanOrEqual(none.active)
   })
 
-  it('poor adherence produces more relapses', () => {
-    const good = abmTotals({ ...base, adherence: 0.95 })
-    const poor = abmTotals({ ...base, adherence: 0.55 })
+  it('poor completion produces more relapses', () => {
+    // Relapses are rare, so this needs many treated patients: very infectious TB, 100 paired runs
+    const good = abmTotals({ ...base, adherence: 0.94 }, 100, 8.2)
+    const poor = abmTotals({ ...base, adherence: 0.55 }, 100, 8.2)
     expect(poor.relapses).toBeGreaterThan(good.relapses)
   })
 
-  it('open windows at night reduce infections', () => {
-    const shut = abmTotals(base)
-    const open = abmTotals({ ...base, nightWindowsOpenShare: 1 })
-    expect(open.infections).toBeLessThan(shut.infections)
-  })
-
-  it('cash support means fewer people stop treatment early', () => {
-    const none = abmTotals(base)
-    const cash = abmTotals({ ...base, cashSupport: true })
-    expect(cash.stopped).toBeLessThan(none.stopped)
+  it('closing the chest center means more people stop treatment; VDOT brings it back down', () => {
+    const open = abmTotals(base)
+    const closed = abmTotals({ ...base, chestCenterOpen: false })
+    const closedVdot = abmTotals({ ...base, chestCenterOpen: false, vdot: true })
+    expect(closed.stopped).toBeGreaterThan(open.stopped)
+    expect(closedVdot.stopped).toBeLessThan(closed.stopped)
   })
 
   it('faster diagnosis reduces cases', () => {

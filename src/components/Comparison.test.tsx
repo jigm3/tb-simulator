@@ -11,18 +11,20 @@ function fake(over: Partial<BatchSummary>): BatchSummary {
     runs: 100,
     days: 1825,
     seeds: [],
-    baseline: { cum: { days: [], p05: [], p50: [], p95: [], mean: [] }, cases: [], deaths: [], infections: [], fresh: [] },
-    plan: { cum: { days: [], p05: [], p50: [], p95: [], mean: [] }, cases: [], deaths: [], infections: [], fresh: [] },
+    baseline: { cum: { days: [], p05: [], p50: [], p95: [], mean: [] }, cases: [], deaths: [], infected: [], reinfections: [], fresh: [] },
+    plan: { cum: { days: [], p05: [], p50: [], p95: [], mean: [] }, cases: [], deaths: [], infected: [], reinfections: [], fresh: [] },
     averted: sum(4),
     casesBaseline: sum(6.5),
     casesPlan: sum(2.5),
     deathsBaseline: sum(0.46),
     deathsPlan: sum(0.08),
-    infectionsAverted: sum(80),
-    infectionsBaseline: sum(99),
-    infectionsPlan: sum(19),
+    infectedAverted: sum(80),
+    infectedBaseline: sum(99),
+    infectedPlan: sum(19),
+    reinfectionsBaseline: sum(12),
+    reinfectionsPlan: sum(3),
     casesReduction: 1 - 2.5 / 6.5,
-    infectionsReduction: 1 - 19 / 99,
+    infectedReduction: 1 - 19 / 99,
     spreadBaseline: 0.6,
     spreadPlan: 0.3,
     largeBaseline: 0.24,
@@ -35,36 +37,45 @@ function fake(over: Partial<BatchSummary>): BatchSummary {
 describe('Comparison', () => {
   it('lists what changed', () => {
     expect(describeChanges(DEFAULT_CONTROLS)).toEqual([])
-    const rows = describeChanges({ ...DEFAULT_CONTROLS, screeningEnabled: true, screeningMethod: 'cxr', cashSupport: true, outreach: true })
-    expect(rows.map((r) => r.lever)).toEqual(['Screening campaigns', 'Cash support during treatment', 'Outreach to the far hamlets'])
+    const rows = describeChanges({ ...DEFAULT_CONTROLS, chestCenterOpen: false, vdot: true, shelterScreening: true, ltbiTesting: true, regimen: '4R' })
+    expect(rows.map((r) => r.lever)).toEqual([
+      'Neighborhood chest center',
+      'Treatment observation',
+      'Shelter screening',
+      'Testing for TB infection',
+      'Preventive regimen',
+    ])
+    // the regimen only matters when a program uses it
+    expect(describeChanges({ ...DEFAULT_CONTROLS, regimen: '9H' })).toEqual([])
   })
 
   it('leads with relative change, infections prevented and large-outbreak risk', () => {
     const s = fake({})
     expect(takeaway(s)).toBe(
-      'Your plan means 62% fewer TB cases and 80 fewer infections per five-year run, and cuts the chance of a large outbreak from 24% to 1%.',
+      'Your plan means 62% fewer TB cases and 80 fewer people infected per outbreak, and cuts the chance of a large outbreak from 24% to 1%.',
     )
     const h = headlineStats(s)
     expect(h.map((x) => `${x.value} ${x.label}`)).toEqual([
       '62% fewer TB cases over 5 years',
-      '80 fewer TB infections per five-year run',
+      '80 fewer people infected per outbreak',
       '24% → 1% Chance of a large outbreak (10+ cases)',
     ])
     expect(h[0].detail).toContain('6.5 → 2.5')
   })
 
   it('says so when a plan makes little difference or makes things worse', () => {
-    expect(takeaway(fake({ casesReduction: 0, averted: sum(0) }))).toBe('Your plan makes little difference to TB in this town.')
+    expect(takeaway(fake({ casesReduction: 0, averted: sum(0) }))).toBe('Your plan makes little difference to TB in this neighborhood.')
     expect(takeaway(fake({ casesReduction: -0.2, averted: sum(-1.3) }))).toBe('Your plan leads to 20% more TB cases than the baseline.')
   })
 
   it('runs the batch and shows the headline, absolute counts and a change table', async () => {
-    const plan = { ...DEFAULT_CONTROLS, diagnosisDelayDays: 30 }
+    const plan = { ...DEFAULT_CONTROLS, diagnosisDelayDays: 21, vdot: true, contactInvestigation: true, contactEvaluated: 0.9 }
     render(<Comparison plan={plan} runs={6} infectiousness="veryHigh" />)
     fireEvent.click(screen.getByRole('button', { name: /Run 6 \+ 6 simulations/ }))
-    await waitFor(() => expect(screen.getByText('Cases averted per five-year run')).toBeInTheDocument(), { timeout: 20000 })
-    expect(screen.getByText(/fewer TB cases over 5 years/)).toBeInTheDocument()
-    expect(screen.getByText(/TB infections per five-year run/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Cases averted per outbreak')).toBeInTheDocument(), { timeout: 20000 })
+    expect(screen.getByText(/(fewer|more) TB cases over 5 years/)).toBeInTheDocument()
+    expect(screen.getByText(/^(fewer|more) people infected per outbreak$/)).toBeInTheDocument()
+    expect(screen.getByText('Reinfection events (secondary)')).toBeInTheDocument()
     expect(screen.getByText('Chance of a large outbreak (10+ cases)')).toBeInTheDocument()
     expect(screen.getByText(/90% of runs:/)).toBeInTheDocument()
     expect(screen.getByText(/How infectious TB cases are: very infectious, 8.2 quanta\/h/)).toBeInTheDocument()

@@ -1,97 +1,93 @@
 import { describe, expect, it } from 'vitest'
-import { calibrate, delayRatioFromOR, householdAccess, townAccess } from './access.ts'
+import { accessByArea, calibrate, delayRatioFromOR, neighborhoodAccess, residentAccess } from './access.ts'
 import { DEFAULT_CONTROLS, treatmentOutcomeShares } from './controls.ts'
 import { defaultParamValues } from './params.ts'
-import { buildTown } from './setting.ts'
+import { BUILDINGS, CLOSURE_EXTRA_MINUTES, minutesToCare } from './setting.ts'
 
 const p = defaultParamValues()
-const near = { far: false, costBurden: false }
-const far = { far: true, costBurden: false }
-const poor = { far: false, costBurden: true }
-const ref = { delayDays: 60, stop: 0.04 }
+const ref = { delayDays: 60, stop: 0.08 }
 const odds = (x: number) => x / (1 - x)
-const households = buildTown().households
+const NEAR = 10
+const FAR = 55
 
 describe('access to care', () => {
   it('converts a median-split odds ratio into a ratio of mean delays', () => {
     expect(delayRatioFromOR(1)).toBeCloseTo(1, 10)
-    // OR 1.39 → exposed group exceeds the reference median with p = 0.5816 → mean ratio ≈ 1.28
-    expect(delayRatioFromOR(1.39)).toBeCloseTo(1.279, 3)
-    expect(delayRatioFromOR(1.23)).toBeGreaterThan(1)
+    // OR 1.34 → exposed group exceeds the reference median with p = 0.5726 → mean ratio ≈ 1.243
+    expect(delayRatioFromOR(1.34)).toBeCloseTo(1.243, 3)
     expect(delayRatioFromOR(0.5)).toBeLessThan(1)
     expect(delayRatioFromOR(0)).toBe(1)
   })
 
-  it('the reference household gets the reference values', () => {
-    const a = householdAccess(p, DEFAULT_CONTROLS, near, ref)
+  it('a resident near care gets the reference values', () => {
+    const a = residentAccess(p, DEFAULT_CONTROLS, NEAR, ref)
+    expect(a.far).toBe(false)
     expect(a.delayDays).toBe(60)
-    expect(a.incomplete).toBeCloseTo(0.04, 10)
+    expect(a.incomplete).toBeCloseTo(0.08, 10)
+    expect(a.referralOdds).toBe(1)
     expect(a.complete + a.incomplete + a.death).toBeCloseTo(1, 10)
   })
 
-  it('distance lengthens the delay and applies the hazard ratio to stopping early', () => {
-    const a = householdAccess(p, DEFAULT_CONTROLS, far, ref)
-    expect(a.delayDays / 60).toBeCloseTo(delayRatioFromOR(p.distanceDelayOR), 10)
-    expect(a.incomplete).toBeCloseTo(1 - Math.pow(1 - 0.04, p.distanceStopHR), 10)
+  it('30 minutes or more applies the sourced travel effects', () => {
+    expect(residentAccess(p, DEFAULT_CONTROLS, p.travelFarMinutes - 1, ref).far).toBe(false)
+    const a = residentAccess(p, DEFAULT_CONTROLS, p.travelFarMinutes, ref)
+    expect(a.far).toBe(true)
+    expect(a.delayDays / 60).toBeCloseTo(delayRatioFromOR(p.travelDelayOR), 10)
+    expect(odds(a.incomplete) / odds(0.08)).toBeCloseTo(p.travelStopOR, 10)
+    expect(a.referralOdds).toBe(p.travelReferralOR)
   })
 
-  it('catastrophic costs multiply the odds of stopping by the sourced odds ratio', () => {
-    const a = householdAccess(p, DEFAULT_CONTROLS, poor, ref)
-    expect(odds(a.incomplete) / odds(0.04)).toBeCloseTo(p.costStopOR, 10)
-    expect(a.delayDays / 60).toBeCloseTo(delayRatioFromOR(p.costDelayOR), 10)
-  })
-
-  it('cash support divides the odds of stopping; outreach shrinks only the distance effect', () => {
-    const without = householdAccess(p, DEFAULT_CONTROLS, far, ref)
-    const cash = householdAccess(p, { ...DEFAULT_CONTROLS, cashSupport: true }, far, ref)
-    expect(odds(without.incomplete) / odds(cash.incomplete)).toBeCloseTo(p.cashSupportOR, 10)
-    expect(cash.delayDays).toBe(without.delayDays) // cash is paid during treatment, not before diagnosis
-    const out = householdAccess(p, { ...DEFAULT_CONTROLS, outreach: true }, far, ref)
-    expect(out.delayDays).toBeLessThan(without.delayDays)
-    expect(out.incomplete).toBeLessThan(without.incomplete)
-    // outreach does nothing near the clinic
-    expect(householdAccess(p, { ...DEFAULT_CONTROLS, outreach: true }, near, ref)).toEqual(householdAccess(p, DEFAULT_CONTROLS, near, ref))
-    // full outreach removes the distance effect entirely
-    const full = householdAccess({ ...p, outreachShare: 1 }, { ...DEFAULT_CONTROLS, outreach: true }, far, ref)
-    const n = householdAccess(p, DEFAULT_CONTROLS, near, ref)
-    expect(full.delayDays).toBeCloseTo(n.delayDays, 10)
-    expect(full.incomplete).toBeCloseTo(n.incomplete, 10)
+  it('VDOT removes the travel effect on stopping treatment but not on the delay', () => {
+    const far = residentAccess(p, DEFAULT_CONTROLS, FAR, ref)
+    const v = residentAccess(p, { ...DEFAULT_CONTROLS, vdot: true }, FAR, ref)
+    const near = residentAccess(p, DEFAULT_CONTROLS, NEAR, ref)
+    expect(v.incomplete).toBeCloseTo(near.incomplete, 10) // vdotCompletionOR is 1 by default
+    expect(v.delayDays).toBe(far.delayDays)
+    // with a direct VDOT effect, the odds of stopping are divided by it
+    const v2 = residentAccess({ ...p, vdotCompletionOR: 2 }, { ...DEFAULT_CONTROLS, vdot: true }, NEAR, ref)
+    expect(odds(near.incomplete) / odds(v2.incomplete)).toBeCloseTo(2, 10)
   })
 
   it('shares stay valid even with extreme inputs', () => {
-    const a = householdAccess({ ...p, distanceStopHR: 50, costStopOR: 10 }, { ...DEFAULT_CONTROLS, adherence: 0.5 }, { far: true, costBurden: true }, { delayDays: 60, stop: 0.6 })
+    const a = residentAccess({ ...p, travelStopOR: 1000 }, { ...DEFAULT_CONTROLS, adherence: 0.5 }, FAR, { delayDays: 60, stop: 0.6 })
     expect(a.incomplete).toBeLessThanOrEqual(1 - a.death)
     expect(a.complete).toBeGreaterThanOrEqual(0)
     expect(a.complete + a.incomplete + a.death).toBeCloseTo(1, 10)
   })
 
-  it('calibration makes the town averages equal the levers before any plan', () => {
+  it('calibration makes the neighborhood averages equal the levers with the chest center open', () => {
     for (const c of [DEFAULT_CONTROLS, { ...DEFAULT_CONTROLS, diagnosisDelayDays: 30, adherence: 0.6 }]) {
-      const t = townAccess(p, c, households)
+      const t = neighborhoodAccess(p, c)
       expect(t.meanDelay).toBeCloseTo(c.diagnosisDelayDays, 6)
       expect(t.incomplete).toBeCloseTo(treatmentOutcomeShares(c.adherence).incomplete, 6)
+      expect(t.complete).toBeCloseTo(c.adherence, 6)
       expect(t.complete + t.incomplete + t.death).toBeCloseTo(1, 10)
     }
   })
 
-  it('the split matches the source: few stop early near the clinic, about one in five far away', () => {
-    const t = townAccess(p, DEFAULT_CONTROLS, households)
-    const nearA = householdAccess(p, DEFAULT_CONTROLS, near, t.reference)
-    const farA = householdAccess(p, DEFAULT_CONTROLS, far, t.reference)
-    // Watumo 2022 observed 2.4% (< 10 km) and 20.5% (≥ 10 km)
-    expect(nearA.incomplete).toBeGreaterThan(0.01)
-    expect(nearA.incomplete).toBeLessThan(0.05)
-    expect(farA.incomplete).toBeGreaterThan(0.1)
-    expect(farA.incomplete).toBeLessThan(0.3)
-    expect(farA.delayDays).toBeGreaterThan(nearA.delayDays)
+  it('closing the chest center lengthens delays and lowers completion; VDOT recovers completion', () => {
+    const open = neighborhoodAccess(p, DEFAULT_CONTROLS)
+    const closed = neighborhoodAccess(p, { ...DEFAULT_CONTROLS, chestCenterOpen: false })
+    expect(closed.reference).toEqual(open.reference)
+    expect(closed.meanDelay).toBeGreaterThan(open.meanDelay * 1.1)
+    expect(closed.complete).toBeLessThan(open.complete - 0.03)
+    expect(closed.referralOdds).toBeCloseTo(p.travelReferralOR, 10)
+    const closedVdot = neighborhoodAccess(p, { ...DEFAULT_CONTROLS, chestCenterOpen: false, vdot: true })
+    expect(closedVdot.complete).toBeGreaterThan(open.complete)
+    expect(calibrate(p, { ...DEFAULT_CONTROLS, vdot: true, chestCenterOpen: false })).toEqual(open.reference)
   })
 
-  it('cash support and outreach improve the town averages; calibration ignores them', () => {
-    const base = townAccess(p, DEFAULT_CONTROLS, households)
-    const plan = townAccess(p, { ...DEFAULT_CONTROLS, cashSupport: true, outreach: true }, households)
-    expect(plan.reference).toEqual(base.reference)
-    expect(plan.complete).toBeGreaterThan(base.complete)
-    expect(plan.meanDelay).toBeLessThan(base.meanDelay)
-    expect(calibrate(p, { ...DEFAULT_CONTROLS, outreach: true }, households)).toEqual(base.reference)
+  it('splits residents by side of the expressway', () => {
+    const a = accessByArea(p, DEFAULT_CONTROLS)
+    const farPeople = BUILDINGS.filter((b) => b.area === 'far').reduce((s, b) => s + b.people, 0)
+    expect(a.far.people).toBe(farPeople)
+    expect(a.near.people + a.far.people).toBe(2000)
+    expect(a.far.minutes).toBeGreaterThan(50)
+    expect(a.near.minutes).toBeLessThan(20)
+    expect(a.far.delayDays).toBeGreaterThan(a.near.delayDays)
+    expect(a.far.incomplete).toBeGreaterThan(a.near.incomplete)
+    const c = accessByArea(p, { ...DEFAULT_CONTROLS, chestCenterOpen: false })
+    expect(c.near.minutes).toBeCloseTo(a.near.minutes + CLOSURE_EXTRA_MINUTES, 6)
+    expect(minutesToCare(BUILDINGS[0], false)).toBe(BUILDINGS[0].minutesToChestCenter + CLOSURE_EXTRA_MINUTES)
   })
 })

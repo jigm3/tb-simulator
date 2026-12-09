@@ -28,19 +28,16 @@ export function describeChanges(plan: Controls): { lever: string; baseline: stri
   const rows: { lever: string; baseline: string; plan: string }[] = []
   if (plan.diagnosisDelayDays !== b.diagnosisDelayDays)
     rows.push({ lever: 'Diagnosis delay', baseline: `${b.diagnosisDelayDays} days`, plan: `${plan.diagnosisDelayDays} days` })
-  if (plan.screeningEnabled)
-    rows.push({
-      lever: 'Screening campaigns',
-      baseline: 'None',
-      plan: `${plan.screeningMethod === 'cxr' ? 'Chest X-ray' : 'Symptoms'}, every ${plan.screeningIntervalDays} days`,
-    })
-  if (plan.tptEnabled)
-    rows.push({ lever: 'Preventive treatment for contacts', baseline: 'None', plan: `${pct(plan.tptCoverage)} start, ${pct(plan.tptCompletion)} finish` })
+  if (!plan.chestCenterOpen) rows.push({ lever: 'Neighborhood chest center', baseline: 'Open', plan: 'Closed' })
+  if (plan.vdot) rows.push({ lever: 'Treatment observation', baseline: 'In person', plan: 'Video (VDOT)' })
   if (plan.adherence !== b.adherence) rows.push({ lever: 'Patients who finish treatment', baseline: pct(b.adherence), plan: pct(plan.adherence) })
-  if (plan.nightWindowsOpenShare !== b.nightWindowsOpenShare)
-    rows.push({ lever: 'Nights with home windows open', baseline: pct(b.nightWindowsOpenShare), plan: pct(plan.nightWindowsOpenShare) })
-  if (plan.cashSupport) rows.push({ lever: 'Cash support during treatment', baseline: 'None', plan: 'Everyone on treatment' })
-  if (plan.outreach) rows.push({ lever: 'Outreach to the far hamlets', baseline: 'None', plan: 'Community health workers' })
+  if (plan.contactInvestigation)
+    rows.push({ lever: 'Contact investigation', baseline: 'None', plan: `${pct(plan.contactEvaluated)} of contacts evaluated` })
+  if (plan.shelterScreening)
+    rows.push({ lever: 'Shelter screening', baseline: 'None', plan: `Chest X-ray every ${plan.shelterScreeningIntervalDays} days` })
+  if (plan.ltbiTesting) rows.push({ lever: 'Testing for TB infection', baseline: 'None', plan: 'A quarter of residents a year' })
+  if ((plan.ltbiTesting || plan.contactInvestigation) && plan.regimen !== b.regimen)
+    rows.push({ lever: 'Preventive regimen', baseline: b.regimen, plan: plan.regimen })
   return rows
 }
 
@@ -78,7 +75,7 @@ export function Comparison({ plan, infectiousness = DEFAULT_INFECTIOUSNESS, runs
         <p className="eyebrow">Scenario comparison</p>
         <h2 id="cmp-title">Baseline vs your plan</h2>
         <p className="section-lede">
-          One run can be lucky or unlucky. Here the town is simulated {runs} times without any changes and {runs} times with your plan,
+          One run can be lucky or unlucky. Here the neighborhood is simulated {runs} times without any changes and {runs} times with your plan,
           using the same {runs} random seeds, so the difference comes from the plan rather than chance.
         </p>
       </header>
@@ -133,7 +130,7 @@ export function Comparison({ plan, infectiousness = DEFAULT_INFECTIOUSNESS, runs
             )}
             <dl className="hero-facts">
               <div>
-                <dt>Cases averted per five-year run</dt>
+                <dt>Cases averted per outbreak</dt>
                 <dd>
                   {fmt1(summary.averted.mean)}{' '}
                   <span>
@@ -154,13 +151,19 @@ export function Comparison({ plan, infectiousness = DEFAULT_INFECTIOUSNESS, runs
                 </dd>
               </div>
               <div>
-                <dt>Runs where someone new developed TB</dt>
+                <dt>Runs where TB spread beyond the first case</dt>
                 <dd>
                   {pct0(summary.spreadBaseline)} <span>→ {pct0(summary.spreadPlan)}</span>
                 </dd>
               </div>
               <div>
-                <dt>TB deaths per five-year run</dt>
+                <dt>Reinfection events (secondary)</dt>
+                <dd>
+                  {fmt1(summary.reinfectionsBaseline.mean)} <span>→ {fmt1(summary.reinfectionsPlan.mean)} avg. Infections of people who already carried TB infection; not in the people-infected count above.</span>
+                </dd>
+              </div>
+              <div>
+                <dt>TB deaths per outbreak</dt>
                 <dd>
                   {summary.deathsBaseline.mean.toFixed(2)} <span>→ {summary.deathsPlan.mean.toFixed(2)}</span>
                 </dd>
@@ -255,7 +258,7 @@ function BandChart({ summary }: { summary: BatchSummary }) {
     <figure className="band-chart">
       <figcaption>
         <span className="chart-title">{title}</span>
-        <span className="chart-sub">Cumulative TB cases from day 0, counting those ill at the start (line = median run, shaded band = middle 90% of runs)</span>
+        <span className="chart-sub">Cumulative TB cases, counting the first case (line = median run, shaded band = middle 90% of runs)</span>
       </figcaption>
       <div className="epi-legend" aria-hidden="true">
         <span>

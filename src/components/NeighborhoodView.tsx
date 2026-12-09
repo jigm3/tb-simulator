@@ -15,11 +15,11 @@ import {
   StateLookup,
   type Theme,
   W,
-} from '../viz/town.ts'
+} from '../viz/neighborhood.ts'
 import { StoryPopover } from './StoryPopover.tsx'
-import './TownView.css'
+import './NeighborhoodView.css'
 
-/** Narrowest the town map is drawn at, in CSS pixels; narrower screens scroll it sideways. */
+/** Narrowest the neighborhood map is drawn at, in CSS pixels; narrower screens scroll it sideways. */
 const MIN_W = 640
 
 interface Props {
@@ -27,6 +27,8 @@ interface Props {
   clock: MutableRefObject<Clock>
   day: number
   reducedMotion: boolean
+  /** Whether the neighborhood chest center is open in the run being shown */
+  chestCenterOpen?: boolean
 }
 
 interface Selection {
@@ -36,7 +38,7 @@ interface Selection {
   y: number
 }
 
-export function TownView({ result, clock, day, reducedMotion }: Props) {
+export function NeighborhoodView({ result, clock, day, reducedMotion, chestCenterOpen = true }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -95,7 +97,7 @@ export function TownView({ result, clock, day, reducedMotion }: Props) {
     stat.height = canvas.height
     const sg = stat.getContext('2d')!
     sg.scale(dpr * scale, dpr * scale)
-    drawStatic(sg, theme)
+    drawStatic(sg, theme, chestCenterOpen)
 
     let raf = 0
     const draw = (now: number) => {
@@ -124,7 +126,7 @@ export function TownView({ result, clock, day, reducedMotion }: Props) {
           pos[i * 3 + 2] = 0
           continue
         }
-        const p = poseAt(agents[i], placement, dayInt, hour, lookup.isolated[i] === 1, lookup.diagnosedToday[i] === 1)
+        const p = poseAt(agents[i], placement, dayInt, hour, lookup.isolated[i] === 1, lookup.diagnosedToday[i] === 1, chestCenterOpen)
         const x = p.x * scale
         const y = p.y * scale
         pos[i * 3] = x
@@ -153,7 +155,7 @@ export function TownView({ result, clock, day, reducedMotion }: Props) {
     }
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
-  }, [size, themeKey, result, placement, lookup, clock, reducedMotion])
+  }, [size, themeKey, result, placement, lookup, clock, reducedMotion, chestCenterOpen])
 
   const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -199,23 +201,23 @@ export function TownView({ result, clock, day, reducedMotion }: Props) {
   const story = selected ? buildStory(result.agents[selected.id], result.events[selected.id], result.rooms, day) : null
 
   const counts = result.counts
-  const ariaSummary = `Town map on day ${day}: ${counts[ST.I][day]} people with undiagnosed active TB, ${counts[ST.T][day]} on treatment, ${
+  const ariaSummary = `Illustrative neighborhood map on day ${day}: ${counts[ST.I][day]} people with undiagnosed active TB, ${counts[ST.T][day]} on treatment, ${
     counts[ST.E][day] + counts[ST.L][day]
-  } with latent infection, ${counts[ST.R][day]} recovered.`
+  } with latent infection, ${counts[ST.R][day]} recovered. Commuters leave the map on the subway during the day.`
 
   return (
-    <div className={`town${scrolls ? ' is-scrolling' : ''}`} ref={wrapRef}>
-      <div className="town-scroll" ref={scrollRef} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Town map, scrolls sideways' : undefined} role={scrolls ? 'region' : undefined}>
+    <div className={`hood${scrolls ? ' is-scrolling' : ''}`} ref={wrapRef}>
+      <div className="hood-scroll" ref={scrollRef} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Neighborhood map, scrolls sideways' : undefined} role={scrolls ? 'region' : undefined}>
       <canvas
         ref={canvasRef}
-        className="town-canvas"
+        className="hood-canvas"
         style={{ width: size.w, height: size.h }}
         onClick={onClick}
         role="img"
         aria-label={ariaSummary}
       />
       </div>
-      {scrolls && <p className="town-hint">Swipe sideways to see the whole town. Tap a dot to read that person’s story.</p>}
+      {scrolls && <p className="hood-hint">Swipe sideways to see the whole neighborhood. Tap a dot to read that person’s story.</p>}
       <button type="button" className="story-button" onClick={showSomeone}>
         Show a person’s story
       </button>

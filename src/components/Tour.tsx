@@ -11,7 +11,7 @@ interface Props {
 }
 
 const people = (n: number) => (n === 1 ? 'person develops' : 'people develop')
-const infections = (n: number) => `${n} ${n === 1 ? 'infection' : 'infections'}`
+const infected = (n: number) => `${n} ${n === 1 ? 'person' : 'people'} infected`
 
 /** " (78% fewer)" style change for one run; empty when there is nothing to compare. */
 function change(plan: number, baseline: number): string {
@@ -46,13 +46,13 @@ export function Tour({ step, onStep, onClose, cases }: Props) {
         <p className="tour-result">
           {stop.plan === TOUR[0].plan ? (
             <>
-              In this run, <b>{cases.baseline}</b> {people(cases.baseline)} TB over five years, and there are <b>{infections(cases.infBaseline)}</b>, counting repeat infections.
+              In this run, <b>{cases.baseline}</b> {people(cases.baseline)} TB over five years, and <b>{infected(cases.infBaseline)}</b>.
             </>
           ) : (
             <>
               Same run: <b>{cases.plan}</b> {people(cases.plan)} TB over five years, against <b>{cases.baseline}</b> with no extra measures
-              {change(cases.plan, cases.baseline)}; <b>{infections(cases.infPlan)}</b> against <b>{cases.infBaseline}</b>
-              {change(cases.infPlan, cases.infBaseline)}, counting repeat infections. One run is one story; the comparison below tests 100.
+              {change(cases.plan, cases.baseline)}; <b>{infected(cases.infPlan)}</b> against <b>{cases.infBaseline}</b>
+              {change(cases.infPlan, cases.infBaseline)}. One run is one story; the comparison below tests 100.
             </>
           )}
         </p>

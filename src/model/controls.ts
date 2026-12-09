@@ -1,66 +1,81 @@
 import { PARAMS } from './params.ts'
 
-/** The levers a user can pull. Both the ODE and the agent-based model read these. */
+/** Preventive treatment regimens for latent TB infection that NYC Health chest centers offer. */
+export type Regimen = '9H' | '3HP' | '4R'
+export const REGIMENS: Regimen[] = ['9H', '3HP', '4R']
+export const REGIMEN_LABEL: Record<Regimen, string> = {
+  '9H': '9 months of daily isoniazid (9H)',
+  '3HP': '3 months of weekly isoniazid and rifapentine (3HP)',
+  '4R': '4 months of daily rifampin (4R)',
+}
+
+/**
+ * The levers a user can pull. Each mirrors a real NYC Health program; the sources for
+ * their effects are in params.ts. Both the compartmental model and the agent-based
+ * model read these.
+ */
 export interface Controls {
-  /** Periodic door-to-door screening campaign of the whole town. */
-  screeningEnabled: boolean
-  screeningIntervalDays: number
-  screeningMethod: 'symptom' | 'cxr'
-  /** Preventive treatment offered to the contacts of each diagnosed case. */
-  tptEnabled: boolean
-  /** Share of traced contacts who start preventive treatment. */
-  tptCoverage: number
-  /** Share of starters who complete it. */
-  tptCompletion: number
+  /** The neighborhood chest center is open. Closed: residents travel to the next one. */
+  chestCenterOpen: boolean
+  /** Video directly observed therapy for everyone on TB treatment, instead of in-person visits. */
+  vdot: boolean
+  /** Contact investigation: the contacts of each diagnosed case are evaluated. */
+  contactInvestigation: boolean
+  /** Share of named contacts who are fully evaluated. */
+  contactEvaluated: number
+  /** Latent TB testing offered to every resident once a year. */
+  ltbiTesting: boolean
+  /** Regimen used for preventive treatment (contacts and testing). */
+  regimen: Regimen
+  /** Chest X-ray screening of everyone in the shelter. */
+  shelterScreening: boolean
+  shelterScreeningIntervalDays: number
   /**
-   * Share of people on TB treatment who complete it (the rest die or stop early), averaged
-   * over the town. Households far from the clinic or facing catastrophic costs finish less often.
-   */
-  adherence: number
-  /** Share of nights home windows are open. */
-  nightWindowsOpenShare: number
-  /**
-   * Mean days from becoming infectious to diagnosis through ordinary care-seeking, averaged
-   * over the town. Households far from the clinic or facing catastrophic costs wait longer.
+   * Mean days from becoming infectious to diagnosis through ordinary care-seeking,
+   * averaged over the neighborhood with the chest center open. Residents who live far
+   * from care wait longer.
    */
   diagnosisDelayDays: number
-  /** Cash support for everyone on TB treatment. */
-  cashSupport: boolean
-  /** Community health workers visit the hamlets 10 km or more from the clinic. */
-  outreach: boolean
+  /**
+   * Share of people on TB treatment who complete it, averaged over the neighborhood with
+   * the chest center open and in-person observation. Residents far from care finish less often.
+   */
+  adherence: number
 }
 
 export const DEFAULT_CONTROLS: Controls = {
-  screeningEnabled: false,
-  screeningIntervalDays: 180,
-  screeningMethod: 'symptom',
-  tptEnabled: false,
-  tptCoverage: 0.8,
-  tptCompletion: PARAMS.tptCompletion.value,
-  adherence: PARAMS.treatmentSuccess.value,
-  nightWindowsOpenShare: PARAMS.nightWindowsOpenShare.value,
+  chestCenterOpen: true,
+  vdot: false,
+  contactInvestigation: false,
+  contactEvaluated: PARAMS.contactEvaluatedShare.value,
+  ltbiTesting: false,
+  regimen: '3HP',
+  shelterScreening: false,
+  shelterScreeningIntervalDays: 180,
   diagnosisDelayDays: PARAMS.diagnosisDelayDays.value,
-  cashSupport: false,
-  outreach: false,
+  adherence: PARAMS.treatmentCompletion.value,
 }
 
 /** Bounds used by the UI sliders and by input validation. */
 export const CONTROL_BOUNDS = {
-  screeningIntervalDays: [30, 365],
-  tptCoverage: [0, 1],
-  tptCompletion: [0.3, 1],
-  adherence: [0.5, 0.97],
-  nightWindowsOpenShare: [0, 1],
+  contactEvaluated: [0.3, 1],
+  shelterScreeningIntervalDays: [30, 365],
   diagnosisDelayDays: [14, 180],
+  adherence: [0.5, 0.94],
 } as const
 
-/** Death share on treatment is fixed by the sourced outcome mix; the rest of the non-completers stop early. */
+/** Completion of preventive treatment for a regimen. */
+export function regimenCompletion(p: Record<string, number>, r: Regimen): number {
+  return r === '9H' ? p.tptCompletion9H : r === '3HP' ? p.tptCompletion3HP : p.tptCompletion4R
+}
+
+/** Death share on treatment is fixed by the reported outcome mix; the rest of the non-completers stop early. */
 export function treatmentOutcomeShares(adherence: number): {
   complete: number
   death: number
   incomplete: number
 } {
-  const death = (1 - PARAMS.treatmentSuccess.value) * PARAMS.deathShareOfUnsuccessful.value
+  const death = PARAMS.treatmentDeathShare.value
   const complete = Math.min(adherence, 1 - death)
   const incomplete = Math.max(0, 1 - complete - death)
   return { complete, death, incomplete }

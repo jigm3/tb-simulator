@@ -8,50 +8,64 @@ describe('ControlsPanel', () => {
     const onChange = vi.fn()
     render(<ControlsPanel controls={DEFAULT_CONTROLS} onChange={onChange} />)
 
+    fireEvent.click(screen.getByRole('switch', { name: 'Neighborhood chest center open' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, chestCenterOpen: false })
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Video directly observed therapy (VDOT)' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, vdot: true })
+
+    fireEvent.change(screen.getByLabelText('Patients who finish treatment'), { target: { value: '0.9' } })
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, adherence: 0.9 })
+
     fireEvent.change(screen.getByLabelText('Diagnosis delay'), { target: { value: '30' } })
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, diagnosisDelayDays: 30 })
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Screening campaigns' }))
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, screeningEnabled: true })
+    fireEvent.click(screen.getByRole('switch', { name: 'Contact investigation' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, contactInvestigation: true })
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Preventive treatment for contacts' }))
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, tptEnabled: true })
+    fireEvent.click(screen.getByRole('switch', { name: 'Shelter screening' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, shelterScreening: true })
 
-    fireEvent.change(screen.getByLabelText('Patients who finish treatment'), { target: { value: '0.95' } })
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, adherence: 0.95 })
+    fireEvent.click(screen.getByRole('switch', { name: /Test residents for TB infection/ }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, ltbiTesting: true })
 
-    fireEvent.change(screen.getByLabelText(/Nights with windows open/), { target: { value: '0.5' } })
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, nightWindowsOpenShare: 0.5 })
-
-    fireEvent.click(screen.getByRole('switch', { name: 'Cash support during treatment' }))
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, cashSupport: true })
-
-    fireEvent.click(screen.getByRole('switch', { name: /Outreach to the far hamlets/ }))
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, outreach: true })
+    fireEvent.click(screen.getByRole('radio', { name: '9H' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, regimen: '9H' })
   })
 
-  it('shows how cash support and outreach change waits and drop-out for far households', () => {
-    const farStop = () => screen.getByRole('row', { name: /10 km or more away/ }).querySelectorAll('td')[1].textContent!
-    const farWait = () => parseInt(screen.getByRole('row', { name: /10 km or more away/ }).querySelectorAll('td')[0].textContent!)
+  it('shows what closing the chest center and VDOT do to waits and drop-out', () => {
+    const row = (name: RegExp) => screen.getByRole('row', { name }).querySelectorAll('td')
+    const read = () => ({
+      nearMin: parseInt(row(/Chest center side/)[0].textContent!),
+      nearWait: parseInt(row(/Chest center side/)[1].textContent!),
+      nearStop: parseFloat(row(/Chest center side/)[2].textContent!),
+      farStop: parseFloat(row(/Across the expressway/)[2].textContent!),
+    })
     const { rerender } = render(<ControlsPanel controls={DEFAULT_CONTROLS} onChange={() => {}} />)
-    const before = { stop: parseFloat(farStop()), wait: farWait() }
-    const near = parseFloat(screen.getByRole('row', { name: /Under 10 km/ }).querySelectorAll('td')[1].textContent!)
-    expect(before.stop).toBeGreaterThan(near * 3)
-    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, cashSupport: true, outreach: true }} onChange={() => {}} />)
-    expect(parseFloat(farStop())).toBeLessThan(before.stop)
-    expect(farWait()).toBeLessThan(before.wait)
+    const open = read()
+    expect(open.farStop).toBeGreaterThan(open.nearStop)
+    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, chestCenterOpen: false }} onChange={() => {}} />)
+    const closed = read()
+    expect(closed.nearMin).toBe(open.nearMin + 40)
+    expect(closed.nearWait).toBeGreaterThan(open.nearWait)
+    expect(closed.nearStop).toBeGreaterThan(open.nearStop)
+    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, chestCenterOpen: false, vdot: true }} onChange={() => {}} />)
+    expect(read().nearStop).toBeLessThan(closed.nearStop)
   })
 
-  it('disables screening details until screening is switched on, and badges assumptions', () => {
+  it('disables program details until the program is on, and badges assumptions', () => {
     render(<ControlsPanel controls={DEFAULT_CONTROLS} onChange={() => {}} />)
     expect(screen.getByLabelText('Every')).toBeDisabled()
-    expect(screen.getAllByText('assumption').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByLabelText('Contacts evaluated')).toBeDisabled()
+    expect(screen.getAllByText('assumption').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('method switch changes the quoted sensitivity', () => {
-    const { rerender } = render(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, screeningEnabled: true }} onChange={() => {}} />)
-    expect(screen.getByText(/Finds about 71%/)).toBeInTheDocument()
-    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, screeningEnabled: true, screeningMethod: 'cxr' }} onChange={() => {}} />)
-    expect(screen.getByText(/Finds about 85%/)).toBeInTheDocument()
+  it('quotes the completion of the chosen regimen, with video for 3HP', () => {
+    const { rerender } = render(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, regimen: '9H' }} onChange={() => {}} />)
+    expect(screen.getByText(/With this plan about 34% finish it/)).toBeInTheDocument()
+    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, regimen: '3HP' }} onChange={() => {}} />)
+    expect(screen.getByText(/With this plan about 65% finish it/)).toBeInTheDocument()
+    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, regimen: '3HP', vdot: true }} onChange={() => {}} />)
+    expect(screen.getByText(/With this plan about 88% finish it/)).toBeInTheDocument()
   })
 })
