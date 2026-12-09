@@ -3,6 +3,7 @@ import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
 import type { BatchSummary, Summary } from '../sim/batch.ts'
 import { simClient } from '../sim/simClient.ts'
 import { useWidth } from '../lib/useWidth.ts'
+import { downloadComparisonPng } from '../lib/exportPng.ts'
 import './Comparison.css'
 
 const RUNS = 100
@@ -88,6 +89,15 @@ export function Comparison({ plan, runs = RUNS }: Props) {
             <span style={{ width: `${(progress ?? 0) * 100}%` }} />
             <em>{Math.round((progress ?? 0) * runs * 2)} of {runs * 2} runs</em>
           </div>
+        )}
+        {!running && summary && ranFor && (
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => downloadComparisonPng({ summary, title: takeaway(summary), changes: describeChanges(ranFor) })}
+          >
+            Download as PNG
+          </button>
         )}
         {!running && stale && <p className="stale">Your plan has changed since this comparison was run.</p>}
         {!running && !summary && changes.length === 0 && <p className="stale">Tip: change some levers in “Your plan” first.</p>}
