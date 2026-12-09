@@ -20,3 +20,7 @@
 - Task 2: "recovered" is split into two relapse-window compartments (after full vs incomplete treatment) and a stable R, so relapse risk is a true cumulative probability (3.8% / 16%) rather than an endless hazard. The UI adds them together as "recovered".
 - Task 2: closed population with no enrolment or graduation, and no school holidays; deaths accumulate in D. Five years without turnover is a simplification.
 - Task 2: successful preventive treatment moves people to R (protected, reinfection RR 0.21), following Ragonnet 2022's model structure.
+- Task 3: kept q = 1.25 quanta/h. In the full school model it gives a median of 3 active cases in 5 years (90% range 0–22): most introductions fizzle and a few take off, a realistic and teachable pattern. Every higher sourced value (3.9, 8.2, 13) produced near-universal infection of the school.
+- Task 3: diagnosis, self-cure and death in the ABM are competing exponential hazards (matching the ODE). Treatment has a fixed 182-day course; deaths on treatment happen on a random day of the course, and incomplete treatment stops on a random day after the infectious window.
+- Task 3: traced contacts are bedroom-mates and classmates for students; same-role colleagues for kitchen, clinic and admin staff; the whole dorm for a dorm parent. In homogeneous mode, contacts are random people (matching the ODE).
+- Task 3: diagnosed people are isolated in the clinic while still infectious (the first 14 days of treatment) in the structured model, but not in the homogeneous comparison mode.
