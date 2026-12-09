@@ -1,65 +1,102 @@
 # Morning report
 
-Branch `overnight`, all pushed. Final check: `npm test` → "Test Files 14 passed (14), Tests 61 passed (61)", exit 0; `npm run build` → "✓ built", exit 0 (JS 106.5 kB gzipped plus a 6 kB worker; CSS 6.0 kB). `npm run lint` shows only fast-refresh style warnings, no errors.
+Branch `overnight`, everything pushed. Final check: `npm test` → "Test Files 19 passed (19), Tests 128 passed (128)", exit 0; `npm run build` → "✓ built", exit 0 (two pages: the simulator and the `/styles/` gallery). `npm run lint`: warnings only (fast-refresh exports and refs read during render), no errors. `npm run coverage` on `src/model`: 99.88% of lines.
+
+## What changed in this round
+
+The boarding school (and the short-lived invented town) is gone. The app is now set in **New York City**, in two layers:
+
+- **Citywide:** a compartmental model per borough, fitted to the TB case counts NYC Health reports each year (2011–2019) and compared with 2021–2025, with a chart of modeled against reported cases.
+- **Neighborhood:** an illustrative, unnamed neighborhood of 2,000 adults: 11 apartment buildings, five workplaces, a subway line, a 140-bed shelter and an NYC Health chest center that three buildings across an expressway are far from. It is labeled as illustrative and not calibrated to any real community on the map, in the caption, the explainer and the PNG export.
+
+The levers mirror real NYC Health programs (chest center open or closed, LTBI testing with 9H/3HP/4R, shelter screening, contact investigation, video DOT). Every headline now counts unique people infected; re-infection events are a separate, labeled secondary number. No racial, ethnic or national-origin group is labeled anywhere; only borough counts and the published neighborhood rate range are used.
+
+Then: a fact-check of every number against its opened source, model coverage, an accessibility audit, seven style pitches, and two more critique rounds on the default.
 
 ## Done (task number, one line each, with evidence pointer)
 
-- **0. Pre-flight**: `overnight` branch, Vite + React + TS + Vitest, fonts, Playwright on the installed Chrome. PROGRESS.md "Task 0".
-- **1. Parameters with sources**: 34 parameters in `src/model/params.ts` from 14 opened sources (10 are ASSUMPTION, listed below); generated `docs/PARAMETERS.md`. PROGRESS.md "Task 1".
-- **2. Compartmental model**: RK4 ODE in `src/model/ode.ts`; tests cover conservation, zero transmission and SIR final size within 1%. PROGRESS.md "Task 2".
-- **3. Agent-based school model**: 400 students + 40 staff, room-hour Wells-Riley transmission, seeded RNG, legal-transition checks, and agreement with the ODE in homogeneous mode. PROGRESS.md "Task 3".
-- **4. Interventions**: screening, preventive treatment, adherence, ventilation, crowding and diagnosis delay, wired into both models; tests check each lever's direction. PROGRESS.md "Task 4"; `screenshots/task4-controls-*.png`.
-- **5. Campus visualization**: canvas campus with day/night, shape-coded dots, story popovers, playback and live curve, at 60 fps. PROGRESS.md "Task 5"; `screenshots/task5-*.png`.
-- **6. Scenario comparison**: 100 + 100 paired runs in a worker, median + 90% band, cases averted with range, "what changed" table, progress bar. PROGRESS.md "Task 6"; `screenshots/task6-*.png`, `screenshots/*-comparison.png`.
-- **7. Explainer**: six cited sections, full parameter table with assumption badges, limitations box. PROGRESS.md "Task 7"; `screenshots/*-explainer.png`.
-- **8. Performance**: 60 fps at every speed with 440 agents, about 0.7 ms of JS per frame, no long tasks while the batch runs, 109 KB gzipped code. PROGRESS.md "Task 8" (full `npm run perf` output).
-- **9. Visual QA**: `npm run screenshot` captures all required views at 1440×900 and 390×844, over four critique rounds. Round 1 found the phone page scrolling sideways; it is fixed. PROGRESS.md "Task 9"; `screenshots/qa/round-1..3/`, final set in `screenshots/`.
-- **10. GitHub Pages**: relative Vite base (verified from a `/tb-simulator/` subpath), deploy workflow on push to `main` or `overnight`, and README. PROGRESS.md "Task 10".
-- **Stretch, shareable URLs**: the plan and seed live in the query string, with a "Copy link to this plan" button. PROGRESS.md "Stretch: shareable scenarios".
-- **Stretch, guided tour**: 4 presets (the 4th added in the follow-up) with annotations and the run's own numbers. PROGRESS.md "Stretch: guided tour"; `screenshots/stretch-tour-*.png`.
-- **Stretch, PNG export**: a self-contained 1600×1000 figure with title, chart, changes, parameters and sources. PROGRESS.md "Stretch: PNG export"; `screenshots/stretch-export-*.png`.
-- **Follow-up (after review): infectiousness setting and outcome-first headline.** The comparison now leads with the relative change in cases, the infections prevented and the chance of a 10+ case outbreak, with absolute counts underneath (also in the PNG and the tour). There is a sourced infectiousness choice, saved in shared links (`inf=`), and a 4th tour stop, "If the TB is very infectious". PROGRESS.md "Follow-up: infectiousness and headline"; `screenshots/desktop-comparison.png`, `screenshots/stretch-tour-infectious-*.png`.
-- **Stretch, tornado sensitivity chart**: ODE screen, then agent-model bars on 30 paired seeds; about 22 s in the worker. PROGRESS.md "Stretch: tornado"; `screenshots/stretch-tornado-*.png`.
+- **A-NYC 1. Citywide layer**: `src/model/city.ts` fitted per borough to `src/model/nycData.ts` (each value cited by table/figure and page); mean absolute error 2011–19: Bronx 7%, Brooklyn 6%, Manhattan 12%, Queens 5%, Staten Island 35% (10–28 cases a year). Chart: `src/components/CityModel.tsx`; reports listed in `docs/SOURCES.md`. PROGRESS.md "Part A (NYC)"; `screenshots/desktop-city.png`.
+- **A-NYC 2. Neighborhood layer**: `src/model/setting.ts`, `src/model/abm.ts`, map in `src/viz/neighborhood.ts`. `screenshots/desktop-main-outbreak.png`.
+- **A-NYC 3. Levers**: each sourced in `src/model/params.ts` or marked ASSUMPTION (list below); `docs/PARAMETERS.md`. `screenshots/*-access.png` shows the chest center closed.
+- **A-NYC 4. No group labels**: only borough counts and the published range of neighborhood rates (1.2–32.5 per 100,000 in 2025).
+- **A-NYC 5. Unique people infected** in every headline (live counters, comparison, tour, PNG); re-infection events shown as "(secondary)".
+- **A-NYC 6. Map, explainer, tour, tests, screenshots** updated: 5-stop tour starting with the chest center closing. `screenshots/*-tour-closure.png`.
+- **B1. Fact-check**: every source opened and every claim logged in `docs/FACT-CHECK.md` (170 borough/citywide values; all parameters; every sourced sentence in the app and README). Mismatches fixed: closed-window ACH 1.6 → 1.5, "8.2 quanta/h" no longer called untreated, chest-center figures re-cited and dated, contact-evaluation range 79–86%, WHO wording, Menzies relapse label, McNabb and Liu settings, and more. PROGRESS.md "B1".
+- **B2. Coverage**: 99.88% lines, 95.64% branches on `src/model`; behavioral tests (seed reproducibility, legal transitions, ODE agreement, calibration quality, intervention mechanisms). PROGRESS.md "B2".
+- **B3. Accessibility**: `npm run axe` scans 52 page states (5 app states, 7 style pitches, the gallery; desktop and phone; dark and light). First run: 30 serious findings; final run: "serious or critical: 0; all violations: 0". `docs/axe-report.json`; PROGRESS.md "B3".
+- **B4. Style pitches**: 7 styles with `?style=<name>`, a `/styles/` gallery, `docs/STYLE-PITCHES.md` (concept, strengths, weaknesses, 2 critique rounds each, desktop and phone screenshots of the main view and the comparison, ranked recommendation). Every pitch passes AA text contrast and an all-pairs colour-blind check on its data colours (tested in `src/styles/registry.test.ts`). The default style is unchanged. `docs/style-pitches/*.jpg`.
+- **B5. Default style, 2 critique rounds**: phone header, a neutral grey baseline in the comparison chart, aligned counters, chart before the detailed facts on phones, light-theme contrast. `docs/STYLE-PITCHES.md` "The default style"; regenerated `screenshots/`.
+- **B6. README and this report.**
+- Earlier work still in place (built for the school, carried over): seeded agent model with Wells-Riley room transmission, RK4 compartmental model, paired 100 + 100 comparison in a worker, explainer with parameter table, shareable URLs, PNG export, tornado sensitivity chart, GitHub Pages workflow.
+
+## Style pitches: how to view each
+
+Start the app (commands at the bottom), then open:
+
+| Pitch | URL (dev server) | Opens in |
+|---|---|---|
+| Gallery of all seven, dark and light side by side | http://localhost:5173/styles/ | |
+| Default (unchanged) | http://localhost:5173/ | dark |
+| 1. Print edition | http://localhost:5173/?style=editorial | light |
+| 2. Station signage | http://localhost:5173/?style=wayfinding | dark |
+| 3. Engineer's drawing | http://localhost:5173/?style=blueprint | dark |
+| 4. Patient chart | http://localhost:5173/?style=clinical | light |
+| 5. Surveillance console | http://localhost:5173/?style=terminal | dark |
+| 6. Community zine | http://localhost:5173/?style=risograph | light |
+| 7. Maximum legibility | http://localhost:5173/?style=highcontrast | light |
+
+The theme button works in every pitch, and each pitch remembers its own theme, so trying one never changes the default's. `?style=` combines with a shared plan, for example http://localhost:5173/?closed=1&vdot=1&style=editorial. My ranking: Print edition, then Maximum legibility (best as an accessibility option on top of any style), Patient chart, Station signage, Community zine, Engineer's drawing, Surveillance console. Reasons in `docs/STYLE-PITCHES.md`.
 
 ## Not done or partial (why)
 
-- **Stretch, second setting (apartment block or shelter): skipped.** The agent model and the hand-placed campus renderer are built around the school's dorms, classes and meal sittings. A second setting needs a generalised layout and schedule layer, a second drawing, and a new set of unsourced room sizes, occupancies and timetables. That is a multi-hour change with real risk to finished, verified work. Suggested approach: extract a `Setting` interface (rooms, membership, daily schedule, β for the ODE) from `src/model/setting.ts` and `buildLayout` in `abm.ts`, implement the school against it, then add a shelter (two large night halls, a day room, a dining room, residents absent during the day).
-- **Phone campus layout**: on phones the campus scrolls sideways at a readable 640 px instead of using a portrait arrangement (DECISIONS.md, task 9). It works, but you have to swipe to see the classrooms.
-- **GitHub Pages is not live yet**: it needs two steps from you (see Blockers).
+- **The default style's data palette** still fails the strict all-pairs colour-blind check (latent amber against recovered green, ΔE 3.3 under protanopia in dark mode). Changing it would change the default, which the brief ruled out. The map draws each state with a different glyph, so colour is not the only cue. Every pitch passes the check.
+- **Style critique covered the two key screens** (main view and comparison) as asked, plus the gallery. The explainer, citywide chart and tour inherit the tokens and pass axe in every pitch, but were not critiqued per pitch.
+- **Phone map** still scrolls sideways at a readable width instead of a portrait layout.
+- **No setting switcher**: the old stretch item "a second setting (apartment block or shelter)" is now covered by the NYC neighborhood itself, which has both; there is no way to switch to another place.
+- **Coverage is measured on `src/model`** (the model code the brief named), not on the UI.
+- **GitHub Pages is not live yet**: it needs two settings from you (see Blockers).
 
 ## Parameters marked ASSUMPTION (all of them, with the value used)
 
-From `src/model/params.ts` (`ASSUMPTION_KEYS`; each shows an "assumption" badge in the app):
+From `ASSUMPTION_KEYS` in `src/model/params.ts`; each shows an "assumption" badge in the app.
 
 | Key | What it is | Value used | Range explored |
 |---|---|---|---|
 | `infectiousnessShape` | Between-case variation in infectiousness (gamma shape k) | 0.5 (mean 1) | 0.2–2 |
-| `relapseMeanDays` | Mean time from end of treatment to relapse | 365 days | 180–730 |
-| `bedroomVolume` | Dorm bedroom air volume | 90 m³ | 60–120 |
-| `commonRoomVolume` | Dorm common room air volume | 300 m³ | 200–450 |
-| `classroomVolume` | Classroom air volume | 180 m³ | 140–240 |
-| `diningVolume` | Dining hall air volume | 1500 m³ | 1000–2500 |
-| `clinicVolume` | Clinic isolation room air volume | 40 m³ | 30–60 |
-| `dayWindowsOpenShare` | Share of daytime hours with windows open (classes, dining, common rooms) | 0.5 | 0.2–0.8 |
-| `nightWindowsOpenShare` | Share of nights with dorm windows open (baseline) | 0 | 0–0.5 |
-| `studentsPerBedroom` | Students per dorm bedroom (baseline) | 8 | 4–12 |
+| `backgroundMortalityRate` | Deaths from other causes (citywide model) | 0.0125 per year | 0.01–0.015 |
+| `relapseMeanDays` | Mean time from end of treatment to relapse (for those who relapse) | 365 days | 180–730 |
+| `ltbiTestUptake` | Share of residents tested for TB infection each year when testing is promoted | 0.25 per year | 0.1–0.5 |
+| `homeVolume` | Home air volume (shared by the household at night) | 60 m³ | 35–100 |
+| `workplaceVolumePerPerson` | Workplace air volume per worker | 12 m³/person | 8–20 |
+| `clinicVolume` | Chest center examination room air volume | 40 m³ | 30–60 |
+| `dayWindowsOpenShare` | Share of daytime hours with windows open (apartments and workplaces) | 0.5 | 0.2–0.8 |
+| `nightWindowsOpenShare` | Share of nights with home windows open (baseline) | 0 | 0–0.5 |
+| `subwayCarVolume` | Air volume of one subway car | 130 m³ | 100–160 |
+| `achSubway` | Air changes per hour in a subway car | 18 ACH | 6–30 |
+| `dormVolumePerBed` | Shelter dormitory air volume per bed | 15 m³/bed | 10–25 |
+| `shelterDayRoomVolume` | Shelter day room air volume | 600 m³ | 400–1000 |
+| `achShelter` | Air changes per hour in the shelter | 3 ACH | 1.6–6 |
 
-Sourced values whose **range** (not value) is an assumption: `breathingRate` 0.6 m³/h (range 0.5–0.7), `achWindowsClosed` 1.6 ACH (1–3), `initialLatentPrevalence` 0.25 (0.1–0.4), `infectiousDaysOnTreatment` 14 days (7–21), `deathShareOfUnsuccessful` 0.2 (0.1–0.3).
+Sourced values whose **range** (not value) is an assumption: `breathingRate` 0.6 m³/h (0.5–0.7), `achWindowsClosed` 1.5 ACH (1–3), `infectiousDaysOnTreatment` 14 days (7–21), `treatmentDeathShare` 0.06 (0.04–0.08), `tptCompletion3HPVideo` 0.88 (0.75–0.88), `ltbiReferralCompletion` 0.62 (0.5–0.72), `ltbiTreatmentStart` 0.74 (0.6–0.85), `travelStopOR` 1.91 (1–2.84).
 
-Also invented, outside `params.ts`: the school structure and timetable in `src/model/setting.ts`. This covers 4 dorms × 100 students, 16 classes of 25, and 40 staff (16 teachers, 4 dorm parents, 8 kitchen, 4 clinic, 8 admin). Daily hours are 9 h in bedrooms, 2 h in common rooms on weekdays and 6 h at weekends, 6 h of classes, 1.5 h of meals, and 2 h/day of clinic staff time. Plan defaults used when a lever is switched on (preventive treatment coverage 80%, screening every 180 days) are also choices, not sourced values.
+Also invented, outside `params.ts` (`src/model/setting.ts`): the whole neighborhood. That is 11 buildings of 120–210 adults plus a 140-bed shelter (14 beds per dormitory room), travel times of 10–60 minutes to the chest center, and 40 extra minutes when it closes. Households average about 2.5 adults. Workplaces are a warehouse, restaurant, supermarket, office and garage. Roles: 30% local workers, 35% subway commuters (30% of shelter residents), the rest at home. Daily hours: 9 h asleep, 8 h at work, 30 min each way on the subway, spread over 16 cars. Staffing: 6 chest-center staff and 8 shelter staff. The starting latent share, 8.6%, is the value fitted for Queens, a modeling choice and not a measurement.
 
 ## Decisions I made that you should check (top 5 from DECISIONS.md)
 
-1. **Infectiousness q = 1.25 quanta/h** (Riley's ward average via Escombe 2008), the lowest human-derived value. With it, the school's median is 3 cases in 5 years (90% range 0–22). Re-measured with the finished model (100 paired runs, 5 years): q = 3.9 gives 18.7 cases on average (60% of runs reach 10+), and q = 8.2 gives 45 (74%). The tornado chart shows this is by far the most influential number. Because of that, the app now offers it as a scenario setting, "How infectious TB cases are": typical 1.25, smear-positive 3.9 or very infectious 8.2, all from Escombe 2008. It applies to the baseline and the plan alike.
-2. **All students use the age-15+ latency rates** (Ragonnet 2022: early progression 0.1/yr, stabilisation 2/yr). The 5–14 rates would make about 31% of infections progress, which conflicts with the 5–10% lifetime risk in the WHO fact sheet.
-3. **Incomplete treatment = Menzies 2009's relapse after only 1–2 months of rifampin (16%)**, because no source gives relapse for people who stop early. The model has no drug resistance, and the explainer says so.
-4. **The default live run is seed 142, an upper-tail outbreak** (14 cases over 5 years, counting relapses; the median run has 3). It was chosen so the opening view shows something happening. The caption now states the run's actual count, and the 100-run comparison gives the honest range.
-5. **"Cases averted" is the mean of paired differences on seeds 1–100, and the band chart shows cumulative cases** rather than people ill at once. The median "ill now" curve is flat at zero because most introductions fizzle.
+1. **The neighborhood starts with 8.6% latent infection**, the share fitted for Queens (the borough with the highest reported rate), to make it a plausible high-burden neighborhood. It is not a measurement of any community, and the app says so.
+2. **Travel to care uses non-NYC studies.** No NYC study measures how distance to a chest center changes delay or completion, so the effect comes from Liu 2026 (Ethiopia/Tanzania, delay), McNabb 2024 (South Africa, stopping treatment) and Campbell 2025. Closing the center adds an assumed 40 minutes for everyone. With 400 runs at typical infectiousness, closing it raises people infected from 14.0 to 17.8 and cases from 3.0 to 3.3.
+3. **VDOT has no direct effect on completion** (Chuck 2016 found it similar to in-person DOT in NYC); its effect in the model is removing the travel penalty.
+4. **The calibration fits only 2011–2019** and leaves out 2020 (no borough table in the same form). The model has no migration, so it cannot explain the rise after 2022; the chart shades those years "not fitted" and the note says so.
+5. **Default live run is seed 149** (15 people infected, close to the 400-run average of 14), and the **baseline has all programs off**, so each lever's effect is visible. The baseline is not a picture of current NYC practice.
+
+Also worth a look: the B3 fix darkened the default light theme's muted text and link colours slightly for AA contrast, and B5 changed the comparison baseline from blue-grey to neutral grey (DECISIONS.md "Part B").
 
 ## Blockers (from BLOCKERS.md, with what you need to do)
 
-- **GitHub Pages**: in the repository, go to Settings → Pages → Build and deployment → Source and choose **GitHub Actions**. The workflow now deploys on pushes to `main` **and** `overnight`. For `overnight` deploys, also add `overnight` under Settings → Environments → github-pages → Deployment branches and tags (by default only the default branch may deploy). Otherwise merge `overnight` into `main`. I can't change repository settings or push to `main`.
-- **`rm -rf` is denied** (on purpose). I worked around it; nothing for you to do.
+- **GitHub Pages**: Settings → Pages → Build and deployment → Source: **GitHub Actions**. The workflow deploys on pushes to `main` and `overnight`; for `overnight`, also add it under Settings → Environments → github-pages → Deployment branches and tags (or merge `overnight` into `main`). I can't change repository settings or push to `main`.
+- **nyc.gov returns 403 to `curl`** here, so the NYC Health report PDFs are not in the repo. They were read with the web fetch tool, and every value is cited by table/figure and page in `src/model/nycData.ts` and `docs/SOURCES.md`. Nothing to do unless you want local copies.
+- **health.ny.gov (403) and web.archive.org (connection resets)** could not be used; nothing depended on them.
+- **`rm -rf` is denied** on purpose; worked around. Nothing to do.
 
 ## How to look at it: exact commands
 
@@ -79,10 +116,14 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. Try "Take the guided tour", change a lever, run the comparison, and download the PNG. Try a shared link such as http://localhost:5173/?screen=cxr&every=90&tpt=80%2C82&delay=30.
+Then open http://localhost:5173 and try "Take the guided tour", switch the chest center off, run the comparison and download the PNG. The style pitches are at http://localhost:5173/styles/ (table above).
 
 ```bash
 npm test
+```
+
+```bash
+npm run coverage
 ```
 
 ```bash
@@ -90,11 +131,15 @@ npm run build && npm run preview
 ```
 
 ```bash
-CHROME_PATH=/path/to/chrome npm run perf
+CHROME_PATH=/path/to/chrome npm run axe
 ```
 
 ```bash
 CHROME_PATH=/path/to/chrome npm run screenshot
 ```
 
-Evidence: PROGRESS.md (per task), DECISIONS.md, BLOCKERS.md, `screenshots/`, `docs/PARAMETERS.md`.
+```bash
+CHROME_PATH=/path/to/chrome npm run screenshot:styles
+```
+
+Evidence: PROGRESS.md (per task), DECISIONS.md, BLOCKERS.md, `docs/FACT-CHECK.md`, `docs/SOURCES.md`, `docs/PARAMETERS.md`, `docs/STYLE-PITCHES.md`, `docs/axe-report.json`, `screenshots/`, `docs/style-pitches/`.

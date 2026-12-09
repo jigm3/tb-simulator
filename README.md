@@ -28,7 +28,23 @@ Live site (after GitHub Pages is enabled, see below): https://jigm3.github.io/tb
 - **Check the city fit.** Hover a year on any borough chart to read reported and modeled cases; "Show the reported numbers" opens the table with links to each report.
 - **Learn.** Seven short, cited sections explain latent vs active TB, shared air, treatment, finding TB and treating TB infection, travel to care, and how to read the model.
 
-Dark theme by default with a light toggle, keyboard controls, screen-reader labels and reduced-motion support.
+Dark theme by default with a light toggle, keyboard controls, screen-reader labels and reduced-motion support. An automated axe-core audit of every page state (WCAG 2.2 A and AA rules plus best practices), at desktop and phone size in both themes, reports no violations (`npm run axe`, report in [`docs/axe-report.json`](docs/axe-report.json)).
+
+## Style pitches
+
+Seven alternative looks, each a set of design tokens on top of the same app; the default is unchanged. Add `?style=<name>` to any address, or compare them all at [`/styles/`](https://jigm3.github.io/tb-simulator/styles/):
+
+| `?style=` | Pitch | Idea |
+|---|---|---|
+| `editorial` | Print edition | A newspaper data page: newsprint, serif type, hairline rules |
+| `wayfinding` | Station signage | Bold grotesque type, sign-plate labels, thick frames |
+| `blueprint` | Engineer's drawing | Blue drafting paper, monospaced annotation, dashed frames |
+| `clinical` | Patient chart | White space, soft teal, rounded cards |
+| `terminal` | Surveillance console | Monospace everywhere, hairlines, phosphor figures |
+| `risograph` | Community zine | Warm paper, fluorescent ink, offset shadows |
+| `highcontrast` | Maximum legibility | Atkinson Hyperlegible, larger text, heavy borders, thick focus ring |
+
+Every pitch has a dark and a light mode, meets WCAG AA text contrast and uses data colours that stay apart under red-green colour blindness (checked in `src/styles/registry.test.ts`). Screenshots, two critique rounds per pitch and a ranked recommendation: [`docs/STYLE-PITCHES.md`](docs/STYLE-PITCHES.md).
 
 ## How to run
 
@@ -46,6 +62,8 @@ npm run preview      # serve dist/
 npm run coverage     # line coverage of src/model
 npm run perf         # frame rate, worker responsiveness, bundle size (needs a Chrome; set CHROME_PATH)
 npm run screenshot   # visual QA screenshots into screenshots/ (needs a Chrome; set CHROME_PATH)
+npm run screenshot:styles  # the style pitches' key screens into docs/style-pitches/ (needs a Chrome)
+npm run axe          # axe-core accessibility audit of every page state and style (needs a Chrome)
 npm run docs:params  # regenerate docs/PARAMETERS.md from src/model/params.ts
 ```
 
@@ -85,4 +103,4 @@ The app never labels, ranks or describes any racial, ethnic or national-origin g
 
 ## Project files
 
-`TASKS.md` (build checklist), `PROGRESS.md` (evidence per task), `DECISIONS.md` (choices made along the way), `BLOCKERS.md`, `MORNING.md` (summary report), `docs/` (sources, parameters, fact-check), `screenshots/` (visual QA).
+`TASKS.md` (build checklist), `PROGRESS.md` (evidence per task), `DECISIONS.md` (choices made along the way), `BLOCKERS.md`, `MORNING.md` (summary report), `docs/` (sources, parameters, fact-check, style pitches, accessibility report), `screenshots/` (visual QA).
