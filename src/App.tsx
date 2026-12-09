@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CampusView } from './components/CampusView.tsx'
+import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
 import { EpiCurve } from './components/EpiCurve.tsx'
 import { Counters, PopulationBar } from './components/LiveStats.tsx'
@@ -97,6 +98,8 @@ function App() {
           <ControlsPanel controls={plan} onChange={setPlan} />
         </aside>
       </main>
+
+      <Comparison plan={plan} />
     </div>
   )
 }

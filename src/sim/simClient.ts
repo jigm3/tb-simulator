@@ -10,24 +10,26 @@ type Listener = (m: SimResponse) => void
  * when Workers are unavailable (tests, very old browsers).
  */
 class SimClient {
-  private worker: Worker | null = null
+  /** One worker for the live run, one for batch comparisons, so a batch never delays the live view. */
+  private workers: Record<'live' | 'batch', Worker | null> = { live: null, batch: null }
   private listeners = new Map<number, Listener>()
   private nextId = 1
 
-  private ensure(): Worker | null {
-    if (this.worker || typeof Worker === 'undefined') return this.worker
+  private ensure(kind: 'live' | 'batch'): Worker | null {
+    if (this.workers[kind] || typeof Worker === 'undefined') return this.workers[kind]
     try {
-      this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' })
-      this.worker.onmessage = (e: MessageEvent<SimResponse>) => this.listeners.get(e.data.id)?.(e.data)
+      const w = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' })
+      w.onmessage = (e: MessageEvent<SimResponse>) => this.listeners.get(e.data.id)?.(e.data)
+      this.workers[kind] = w
     } catch {
-      this.worker = null
+      this.workers[kind] = null
     }
-    return this.worker
+    return this.workers[kind]
   }
 
   private send(req: SimRequest, listener: Listener) {
     this.listeners.set(req.id, listener)
-    const w = this.ensure()
+    const w = this.ensure(req.type === 'batch' ? 'batch' : 'live')
     if (w) w.postMessage(req)
     else setTimeout(() => handleRequest(req, (m) => this.listeners.get(m.id)?.(m)), 0)
   }

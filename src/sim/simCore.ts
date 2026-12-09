@@ -1,5 +1,6 @@
 import { runAbm, type AbmResult } from '../model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
+import { type BatchSummary, runBatch } from './batch.ts'
 
 export const DEFAULT_SEED = 142
 
@@ -37,7 +38,7 @@ export interface BatchProgress {
 export interface BatchResponse {
   type: 'batch'
   id: number
-  summary: import('./batch.ts').BatchSummary
+  summary: BatchSummary
 }
 
 export function runPair(seed: number, plan: Controls): { plan: AbmResult; baseline: AbmResult } {
@@ -51,11 +52,9 @@ export function handleRequest(req: SimRequest, post: (m: SimResponse) => void): 
     const r = runPair(req.seed, req.plan)
     post({ type: 'pair', id: req.id, ...r })
   } else if (req.type === 'batch') {
-    void import('./batch.ts').then(({ runBatch }) => {
-      const summary = runBatch(req.plan, req.runs, req.days, (done, total) => {
-        post({ type: 'progress', id: req.id, done, total })
-      })
-      post({ type: 'batch', id: req.id, summary })
+    const summary = runBatch(req.plan, req.runs, req.days, (done, total) => {
+      post({ type: 'progress', id: req.id, done, total })
     })
+    post({ type: 'batch', id: req.id, summary })
   }
 }
