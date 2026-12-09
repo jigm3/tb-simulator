@@ -12,6 +12,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // the agent-based runs are slow when every core is busy
+    testTimeout: 60_000,
     coverage: {
       provider: 'v8',
       include: ['src/model/**/*.ts'],

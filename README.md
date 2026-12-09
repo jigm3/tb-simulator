@@ -1,23 +1,32 @@
 # Breathing Room
 
-**An interactive simulation of how tuberculosis (TB) moves through a small town, and what slows it down.**
+**An interactive simulation of how tuberculosis (TB) moves through a New York City neighborhood, and what NYC Health programs change.**
 
-An invented town of 600 adults: households in four neighbourhoods, five workplaces, a market twice a week and one clinic. Two farming hamlets lie 12 and 19 km from the clinic. A few people already have undiagnosed TB, at the prevalence national surveys find. You watch five years of town life, then change the plan: screening, preventive treatment for contacts, faster diagnosis, treatment support, cash support, outreach to the far hamlets, open windows. A fair test of 100 paired runs shows how much your plan changes, with its range.
+It has two layers:
 
-It is an illustrative teaching tool, not a forecast and not medical advice. See [Limitations](#limitations).
+- **Citywide.** A compartmental model for each of the five boroughs, fitted to the TB cases NYC Health reported each year from 2011 to 2019 and compared with 2021–2025. A calibration chart shows modeled against reported cases.
+- **Neighborhood.** An illustrative, unnamed neighborhood of about 2,000 adults. It has eleven apartment buildings, five local workplaces, a subway line to jobs elsewhere, a shelter for 140 adults and an NYC Health chest center. Three buildings sit across an expressway, about an hour from the chest center. One resident starts with undiagnosed infectious TB. You watch five years, then change the plan: keep the chest center open or close it, video directly observed therapy (VDOT), contact investigation, shelter screening, and testing and preventive treatment for TB infection. A fair test of 100 paired runs shows how much your plan changes, with its range.
 
-![The town map at the peak of the default run's outbreak: neighbourhoods of small houses, workplaces, the market, the clinic and the far farming hamlets past a break in the road, with people as coloured dots, live counters and the epidemic curve](screenshots/desktop-main-outbreak.png)
+The neighborhood is **illustrative and not calibrated to any real community**. The app is a teaching tool, not a forecast and not medical advice. See [Limitations](#limitations).
+
+![The neighborhood map: apartment buildings, the chest center, the subway line, workplaces, the shelter with its dormitories and day room, and buildings across the expressway, each labeled with its travel time to a chest center. People are colored dots; live counters and the epidemic curve sit beside the map.](screenshots/desktop-main-outbreak.png)
+
+![The citywide model: one small chart per borough with NYC Health's reported cases as dots and the fitted model as a line; 2020–2025 are shaded as not used in the fit.](screenshots/desktop-city.png)
 
 Live site (after GitHub Pages is enabled, see below): https://jigm3.github.io/tb-simulator/
 
 ## What you can do
 
-- **Watch one run.** Play, pause and scrub five years. Speeds range from 1 day to 1 month per second (space = play/pause, ←/→ = speed). Each dot is a person; colour *and* shape show their state.
-- **Read a person's story.** Click a dot, or use "Show a person's story": *"Infected in the garment workshop on day 86 → active TB day 103"*, with their job, neighbourhood, distance to the clinic and whether TB would bring catastrophic costs.
-- **Change the plan.** Diagnosis delay, door-to-door screening (symptoms or chest X-ray), preventive treatment for contacts, treatment completion, cash support during treatment, outreach to the far hamlets, windows open at night. The live run and its baseline twin update at once. A small table shows how long people near and far from the clinic wait for diagnosis and how often they stop treatment early under your plan.
-- **Choose how infectious the TB is.** Typical (1.25 quanta/h, Riley's ward average), smear-positive (3.9, Escombe 2008's regression) or very infectious (8.2, untreated HIV-positive patients on Escombe's ward). This describes the disease, not your plan, so it changes the baseline too. The default is the conservative typical value, where outbreaks stay small.
-- **Compare fairly.** "Baseline vs your plan" runs 100 + 100 simulations on paired random seeds in a background worker. It leads with what a plan changes: the share of TB cases prevented, the infections prevented and the chance of a large outbreak (10+ cases), then the absolute counts with their ranges, cumulative cases (median and 90% band) and what changed.
-- **Learn.** Seven short, cited sections explain latent vs active TB, shared air, treatment, screening, distance and cost, and how to read the model. All parameters are listed in the app.
+- **Watch one run.** Play, pause and scrub five years. Speeds range from 1 day to 1 month per second (space = play/pause, ←/→ = speed). Each dot is a person; color *and* shape show their state. Apartments fill at night, the subway at rush hour, and the shelter day room during the day.
+- **Read a person's story.** Click a dot, or use "Show a person's story". For example: *"Infected in a subway car on day 50 → active TB day 77 → diagnosed day 195"*, with what they do, where they live, how many minutes they are from a chest center and their household.
+- **Change the plan.**
+  - Travel to care: the neighborhood chest center open or closed, VDOT, and the share of patients who finish treatment. A table shows the wait and the stopping rate on each side of the expressway.
+  - Find cases sooner: diagnosis delay, contact investigation (share of contacts evaluated), and shelter screening by chest X-ray (how often).
+  - Treat TB infection: yearly testing of residents and the preventive regimen (9 months of isoniazid, 3 months of weekly isoniazid–rifapentine, or 4 months of rifampin).
+- **Choose how infectious the TB is.** Typical (1.25 quanta/h, Riley's ward average), smear-positive (3.9, Escombe 2008's regression) or very infectious (8.2, untreated HIV-positive patients on Escombe's ward). This describes the disease, not your plan, so it changes the baseline too.
+- **Compare fairly.** "Baseline vs your plan" runs 100 + 100 simulations on paired random seeds in a background worker. It leads with the share of TB cases prevented, the number of **people** infected (each counted once) and the chance of a large outbreak. Re-infection events are shown separately as a secondary detail.
+- **Check the city fit.** Hover a year on any borough chart to read reported and modeled cases; "Show the reported numbers" opens the table with links to each report.
+- **Learn.** Seven short, cited sections explain latent vs active TB, shared air, treatment, finding TB and treating TB infection, travel to care, and how to read the model.
 
 Dark theme by default with a light toggle, keyboard controls, screen-reader labels and reduced-motion support.
 
@@ -34,6 +43,7 @@ npm run dev          # http://localhost:5173
 npm test             # Vitest: model, comparison and UI tests
 npm run build        # type-check and production build into dist/
 npm run preview      # serve dist/
+npm run coverage     # line coverage of src/model
 npm run perf         # frame rate, worker responsiveness, bundle size (needs a Chrome; set CHROME_PATH)
 npm run screenshot   # visual QA screenshots into screenshots/ (needs a Chrome; set CHROME_PATH)
 npm run docs:params  # regenerate docs/PARAMETERS.md from src/model/params.ts
@@ -45,29 +55,34 @@ npm run docs:params  # regenerate docs/PARAMETERS.md from src/model/params.ts
 
 ## The model in brief
 
-- **Two models of the same disease.** An agent-based model (`src/model/abm.ts`) drives what you see. A compartmental model (`src/model/ode.ts`; S, E, L, I, T, relapse windows, R, deaths; solved with RK4) is the check: with homogeneous mixing, the mean of 200 agent runs matches it within a few percent (`src/model/abm.test.ts`).
 - **Disease stages.** Never infected → early latent → late latent, or → active TB (infectious) → diagnosed and on treatment → recovered. Rates come from Ragonnet et al. 2022 for ages 15+: about 5% of new infections progress early, then about 0.12% a year. Untreated TB self-cures or kills at rates from Tiemersma et al. 2011. Relapse after complete vs incomplete treatment comes from Menzies et al. 2009. Prior infection protects against progression after reinfection (Andrews et al. 2012).
-- **Transmission through shared air.** Each day, each room's risk follows the Wells-Riley equation, P = 1 − exp(−q·p·t / (ACH·V)), from the hours people share it, its volume and its air changes per hour. Windows open or shut changes the air changes (1.6 vs 28 per hour, Escombe et al. 2007). Infectiousness varies strongly between cases (gamma-distributed; mean q = 1.25 quanta/h by default, or 3.9 or 8.2 from the scenario setting, all from Escombe et al. 2008).
-- **The town.** 600 adults aged 15+ in about 220 households: Old Town (1 km from the clinic), Riverside (4 km), Hill Farms (12 km) and Far Valley (19 km). Town adults work in five workplaces or trade at the market; hamlet adults farm. The market opens on Wednesdays and Saturdays, and six nurses staff the clinic. Households share air all night; workplaces, the market and the clinic add daytime exposure. People early on treatment stay home while still infectious; their household and workmates are traced. The layout and timetables are invented (ASSUMPTION).
-- **Starting point.** Each run starts with 400 per 100,000 adults ill with undiagnosed TB, near the middle of the 119–638 range in 12 African national prevalence surveys (Law, Floyd et al. 2020), so usually 2–3 people.
-- **Distance and cost.** Living 10 km or more from the clinic lengthens the wait for diagnosis (OR 1.39, Cai et al. 2015) and raises the chance of stopping treatment (HR 6.06, Watumo et al. 2022). About half of households face catastrophic costs (WHO), which also lengthen the wait (OR 1.23, Cai 2015) and raise drop-out (OR 1.7, Wingfield et al. 2014). Cash support improves outcomes (OR 1.77, Richterman et al. 2018). The diagnosis-delay and completion levers are town averages; the model works out each household's values from them. Outreach strength is an ASSUMPTION.
-- **Interventions.** Screening finds active cases with the sensitivities from the Cochrane review (symptoms 70.6%, chest X-ray 84.8%). Preventive treatment clears about two-thirds of latent infection in those who finish (IUAT 1982); 82% finish (Sterling et al. 2011). Treatment completion drives relapse.
+- **Citywide model** (`src/model/city.ts`). Susceptible, early and late latent, active, on treatment, recently treated (relapse window) and recovered, solved with RK4. For each borough two numbers are fitted to the reported counts for 2011–2019: the share of residents with an old latent infection and the transmission rate. Everything else uses the sourced values. The fit says most borough cases come from old infections waking up; the transmission rate is poorly pinned down. Borough counts and rates are copied, with figure and page, into `src/model/nycData.ts` from NYC Health's annual reports.
+- **Neighborhood model** (`src/model/abm.ts`). An agent-based model of 2,000 adults. Each day, each shared room's risk follows the Wells-Riley equation, P = 1 − exp(−q·p·t / (ACH·V)), from the hours people share it, its volume and its air changes per hour. The rooms are apartments at night, workplaces, subway cars twice each weekday, 14-bed shelter dormitories and the shelter day room, and the chest center for its staff. It starts with 8.6% of residents carrying an old latent infection, the value fitted for Queens, the borough with the highest reported rate. A compartmental version of the same neighborhood (`src/model/ode.ts`) is the check: with homogeneous mixing, the mean of 200 agent runs matches it.
+- **Travel to care.** Travel over 30 minutes is linked to delayed diagnosis (OR 1.34, Liu et al. 2026), stopping treatment (OR 1.91, McNabb et al. 2024) and not completing a referral for TB infection (OR 0.76, Campbell et al. 2025). Closing the chest center adds 40 minutes for everyone (an assumption). Neighborhood averages with the center open are held at an 88-day delay and 83% treatment completion (NYC Health 2025); the ratios decide who waits longer.
+- **Programs.**
+  - VDOT: completion was similar to in-person DOT in NYC (Chuck et al. 2016), so the model's VDOT removes the trip and with it the travel penalty on stopping treatment.
+  - Contact investigation: 68% of contacts evaluated by default (NYC Health), 92% of those with TB infection start treatment.
+  - Shelter screening: chest X-ray, 84.8% sensitive (van't Hoog et al. 2022).
+  - Testing for TB infection: an IGRA blood test, 70% sensitive (Pai et al. 2008). 25% yearly uptake is an assumption.
+  - Preventive regimens: 34% completion for 9H and 65% for 3HP at NYC clinics (Stennis et al. 2016), 88% for video-observed 3HP (Lam et al. 2018), and 4R derived from Menzies et al. 2018.
+- **Counting.** "People infected" counts each person once; re-infection events are counted separately and labeled as such.
 - **Randomness.** Every run is seeded (Mulberry32), so a run number always replays the same story.
 
-## Parameter sources
+## Sources
 
-Every disease parameter is in [`src/model/params.ts`](src/model/params.ts) with its value, unit, plausible range, source URL and a one-line note. The full table, with per-room risks and consistency checks, is generated as [`docs/PARAMETERS.md`](docs/PARAMETERS.md). Values with no source are marked **ASSUMPTION** in the code and carry an "assumption" badge in the app. They are mostly properties of the invented town: room volumes, the layout and timetables, how often windows are open, the effect of outreach, the spread of infectiousness between cases and the mean time to relapse.
+[`docs/SOURCES.md`](docs/SOURCES.md) lists every NYC Health report (with the figure and page used) and every paper. Every disease and program parameter is in [`src/model/params.ts`](src/model/params.ts) with its value, unit, plausible range, source URL and a one-line note; the generated table is [`docs/PARAMETERS.md`](docs/PARAMETERS.md). Values with no source are marked **ASSUMPTION** in the code and carry an "assumption" badge in the app. They are mostly properties of the illustrative neighborhood: room volumes, the subway car, the shelter, the layout, travel times and the yearly testing uptake.
 
-Main sources: WHO TB fact sheet and Global TB Report 2025; Escombe et al. 2007 and 2008 (PLoS Med); Ragonnet et al. 2022 (Int J Epidemiol); Tiemersma et al. 2011 (PLoS One); Bello et al. 2019 (BMC Public Health); Menzies et al. 2009 (PLoS Med); van't Hoog et al. 2022 (Cochrane); IUAT 1982 (Bull WHO); Smieja et al. 2000 (Cochrane); Sterling et al. 2011 (NEJM); Andrews et al. 2012 (Clin Infect Dis); Behr et al. 2018 (BMJ); Cai et al. 2015 (PLoS One); Watumo et al. 2022 (BMC Public Health); Wingfield et al. 2014 (PLoS Med); Richterman et al. 2018 (Bull WHO); Law, Floyd et al. 2020 (Trop Med Int Health).
+The app never labels, ranks or describes any racial, ethnic or national-origin group. Place-based variation is shown only as published borough counts and the published range of neighborhood rates.
 
 ## Limitations
 
-- **Illustrative setting.** The town, its households, workplaces, market, clinic and timetables are invented.
-- **Not calibrated to any real town.** No data from a real town were used, and several setting values are assumptions. Distance and cost effects come from studies in different countries and are combined as if they applied together.
+- **Illustrative setting.** The neighborhood, its buildings, workplaces, subway line, shelter, chest center and travel times are invented. It is not calibrated to any real community.
+- **Borrowed effects.** The effects of travel time come from studies in other places (including outside the US), and are combined as if they applied together.
+- **The city fit is simple.** No one moves into or out of the city, and parameters do not change over time, so the model does not explain the rise in cases after 2022.
 - **Not a forecast.** Results compare levers under these assumptions; they do not predict any real outbreak.
-- **Not medical advice.** If you are worried about TB, talk to a health worker or your local TB programme.
-- **Not modelled:** drug resistance, HIV, children under 15, private or traditional healers, people moving in or out during the five years, and seasons. Diagnosis is a fixed average delay, and screen-positive people are assumed to be confirmed and treated.
+- **Not medical advice.** If you are worried about TB, talk to a health worker or call 311 to find an NYC Health chest center.
+- **Not modeled:** drug resistance, HIV, children under 15, people moving in or out during the five years, and seasons. Diagnosis is a fixed average delay, and screen-positive people are assumed to be confirmed and treated.
 
 ## Project files
 
-`TASKS.md` (build checklist), `PROGRESS.md` (evidence per task), `DECISIONS.md` (choices made along the way), `BLOCKERS.md`, `MORNING.md` (summary report), `screenshots/` (visual QA).
+`TASKS.md` (build checklist), `PROGRESS.md` (evidence per task), `DECISIONS.md` (choices made along the way), `BLOCKERS.md`, `MORNING.md` (summary report), `docs/` (sources, parameters, fact-check), `screenshots/` (visual QA).

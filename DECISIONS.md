@@ -58,7 +58,9 @@
 - Follow-up (infections): "infections" counts every new infection in 5 years, including reinfections of people already latent or recovered, because the model treats each as a fresh chance of early progression. The UI says "including reinfections" / "counting repeat infections" wherever the number appears, because with very infectious TB the count can exceed the number of people.
 - Follow-up (infectiousness): q is a scenario setting, not a plan lever. It describes the disease, so it applies to the baseline and the plan alike, and "Reset to baseline" leaves it alone. Options, all quanta/h from Escombe et al. 2008 (opened in task 1): 1.25, Riley's ward average (the default); 3.9, Escombe's regression prediction for smear-positive or MDR TB without treatment delay (Table 4); 8.2, the mean for untreated HIV-positive patients on the Lima ward. 13 (Nardell's office outbreak) was left out: it is a single outbreak, not a patient average. The setting is labelled "How infectious TB cases are" because it applies to every case, not only the first. Between-case variation (gamma shape, an ASSUMPTION) is unchanged, so the option sets the mean. The comparison, tornado and live run all use it; a stale notice appears if it changes after a run.
 
-## Part A: the town replaces the boarding school
+## Part A (superseded): the town replaces the boarding school
+
+This section describes the earlier invented town. The NYC goal replaced it; see "Part A (NYC)" below.
 
 - Setting: a fictional town of 600 adults aged 15+, fixed by seed 20240611 so every run sees the same town. It has four neighbourhoods:
 
@@ -84,3 +86,27 @@
 - The access levers (cash support, outreach) barely change case counts in 5 years: about ±1%, which is noise.
   - Their sourced effect is on who finishes treatment and how long far households wait. Each person who stops early only raises their own relapse risk, and only a few people are on treatment in any run.
   - The UI therefore shows the access effects as treatment-outcome numbers worked out directly from the sourced ratios, not as cases averted. It does not inflate them.
+
+## Part A (NYC): a New York City neighborhood replaces the town
+
+- **Two layers.** A citywide compartmental model by borough (`src/model/city.ts`) is fitted to NYC Health's annual-report borough counts. An illustrative neighborhood of 2,000 adults (`src/model/setting.ts`, `abm.ts`) carries the interactive levers. The neighborhood is unnamed and not calibrated to any real community; the map, caption, explainer and PNG say so.
+- **Calibration data.** Only borough case counts and the published rates per 100,000 are used, copied with figure/table and page into `src/model/nycData.ts`. For 2014, 2021 and 2024 the borough counts come from the "Total" column of a demographic table, so no breakdown by any group is copied or shown. No figure groups people by race, ethnicity or country of birth anywhere in the app; neighborhood variation is shown only as the published neighborhood rate range (1.2–32.5 per 100,000 in 2025, against 8.4 citywide).
+- **No 2020 borough figures.** The 2020 report gives no borough table in the same form, so 2020 is left out of the chart rather than interpolated.
+- **Fit window 2011–2019.** COVID-era reporting changes and the post-2022 rise are not something a closed-population model with constant parameters can explain. The chart shades 2020–2025 as "not fitted" and the note says so.
+- **What is fitted.** Per borough: the share of residents with an old latent infection and the transmission rate β, by Poisson deviance on a 25×13 grid with local refinement. Everything else uses the sourced parameters. β is poorly identified (case counts in NYC are dominated by reactivation); the chart note says so. Population is implied from count ÷ rate, averaged over the fit years.
+- **Mortality.** The citywide model needs a background death rate; 0.0125/yr is an ASSUMPTION (about an 80-year life expectancy), with deaths replaced into S so the population stays constant.
+- **Relapse window.** Treated people enter a post-treatment compartment P and relapse only during a limited window (relapseMeanDays). Without it, a perpetual relapse rate made cases rise even with no transmission.
+- **Neighborhood latent share.** The neighborhood starts with 8.6% latent infection, the value fitted for Queens, the borough with the highest reported rate. This is a modeling choice for an illustrative high-burden neighborhood, not a measurement of any community.
+- **One index case.** Each run starts with one resident (never a staff member) with undiagnosed infectious TB. Background reactivation from the latent pool adds further cases, so some cases in a run are not from the index case; the explainer and tour say so.
+- **Unique people infected.** Every headline count of infections is people infected at least once in the run. Re-infection events (an infection of someone already infected) are a separate, labeled secondary number.
+- **Baseline = programs off.** The baseline has the chest center open and contact investigation, shelter screening, LTBI testing and VDOT off, so each lever's effect is visible. NYC Health runs these programs; the baseline is not a description of current NYC practice.
+- **Travel to care.** No NYC study quantifies how distance to a chest center changes delay or completion. The model uses travel time over 30 minutes from Liu 2026 (OR 1.34 for delayed diagnosis), McNabb 2024 (OR 1.91 for stopping treatment) and Campbell 2025 (OR 0.76 for completing an LTBI referral). Odds ratios for delay are turned into mean-delay ratios by assuming exponential delays. Neighborhood averages (88-day delay, 83% completion) are held at their sourced values with the chest center open; the ratios then decide who waits longer.
+- **Closing the chest center** adds 40 minutes for everyone (an ASSUMPTION: the trip to the next center by subway), so every resident counts as "far".
+- **VDOT mechanism.** Chuck 2016 found completion with VDOT similar to in-person DOT in NYC, so vdotCompletionOR is 1 (no direct effect). In the model, VDOT's effect is to remove the travel penalty on stopping treatment, because the patient no longer travels for observation. Gao 2025 (higher completion with telehealth) is the upper end of the range. This mechanism is a modeling assumption.
+- **4R completion** is derived: 9H completion (Stennis 2016, 34%) plus the 15.1-point difference in completion between 4R and 9H in Menzies 2018. Marked as derived in params.ts.
+- **Video-observed 3HP.** When VDOT is on and the regimen is 3HP, preventive-treatment completion uses Lam 2018's 88%.
+- **LTBI testing uptake** (25% of residents a year) is an ASSUMPTION; NYC publishes no population testing rate. It carries a badge.
+- **Shelter screening** applies only to residents who sleep in the shelter, with chest X-ray sensitivity from van't Hoog 2022. Sheltered people isolated early in treatment are taken out of the shelter entirely (they are housed elsewhere), rather than staying in a dorm.
+- **Default run.** The main view's default seed changed from 142 to 49. With the NYC neighborhood, run 142 infected no one beyond a single re-infection event, which showed nothing. Run 49 is close to the 400-run average (13 people infected, 3 new cases, against means of 13.1 and 2.9 including background reactivation). The caption states the run's own numbers.
+- **Room sizes, the subway car, shelter dorms and day room** are all ASSUMPTIONs with badges (see PARAMETERS.md).
+- **Children are not modeled**, as before: the progression rates are for ages 15+.

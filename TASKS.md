@@ -61,11 +61,17 @@ The audience is a curious non-expert, such as a med school interviewer, plus any
 - [x] Export a scenario comparison as a PNG with title, parameters and source line
 - [x] Guided "tour" that walks through 3 preset scenarios with annotations
 
-## Follow-up goal: town setting, fact-check, quality and style pitches
+## Follow-up goal: NYC setting, fact-check, quality and style pitches
 
-The boarding school was replaced by an invented small town (Part A). Tasks 3, 5 and 7 above describe the original school build; the town supersedes them (see DECISIONS.md, "Part A").
+The boarding school was replaced first by an invented small town and then by New York City (Part A). Tasks 3, 5 and 7 above describe the original school build; the NYC setting supersedes them (see DECISIONS.md, "Part A (NYC)").
 
-- [x] **A. Town setting.** About 600 adults in households, five workplaces, a market and one clinic, with two farming hamlets far from the clinic. Distance and cost effects on diagnosis delay and treatment completion, each sourced or marked ASSUMPTION. Campus view replaced by a town map; explainer, tests and screenshots updated.
+- [x] ~~**A. Town setting.**~~ Superseded by A-NYC.
+- [x] **A-NYC 1. Citywide layer.** Compartmental model by borough fitted to NYC Health annual-report counts 2011–2019, compared with 2021–2025; calibration chart; reports cited in docs/SOURCES.md.
+- [x] **A-NYC 2. Neighborhood layer.** Illustrative, unnamed neighborhood of 2,000 adults: apartment buildings, workplaces, a subway line, a shelter and a chest center, with buildings across an expressway far from it. Labeled illustrative and not calibrated.
+- [x] **A-NYC 3. Levers.** Chest center open/closed and travel time, LTBI testing and regimen (9H/3HP/4R), shelter screening, contact investigation, VDOT; each sourced or ASSUMPTION.
+- [x] **A-NYC 4. No group labels.** Only borough and published neighborhood rate ranges; no racial, ethnic or national-origin group is labeled, ranked or described.
+- [x] **A-NYC 5. Unique people infected** in every headline; re-infection events a labeled secondary number.
+- [x] **A-NYC 6. Visualization, explainer, tour, tests, screenshots** updated for the neighborhood.
 - [ ] **B1. Fact-check.** Open every source in docs/PARAMETERS.md and docs/SOURCES.md, check every number and claim in the app, fix or remove mismatches, log each check in docs/FACT-CHECK.md.
 - [ ] **B2. Coverage.** At least 85% line coverage on model code, with meaningful tests; report it.
 - [ ] **B3. Accessibility audit.** axe-core through Playwright on every page; fix every serious or critical issue.

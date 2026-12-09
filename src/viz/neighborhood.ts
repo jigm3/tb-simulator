@@ -226,7 +226,8 @@ export function buildPlacement(result: Pick<AbmResult, 'agents'>): Placement {
   const commuters = agents.filter((a) => a.role === 'commuter').map((a) => a.id)
   const workMembers = WORKPLACES.map((_, w) => agents.filter((a) => a.workplace === w).map((a) => a.id))
   const staffStrip: Rect = { x: dayRoom.x, y: dayRoom.y + dayRoom.h - 16, w: dayRoom.w, h: 14 }
-  const dayFloor: Rect = { ...dayRoom, h: dayRoom.h - 18 }
+  // the top 12 px hold the "Day room" label
+  const dayFloor: Rect = { ...dayRoom, y: dayRoom.y + 12, h: dayRoom.h - 30 }
   for (const a of agents) {
     const m = anchors[a.id]
     const hh = nb.households[a.household]
@@ -620,7 +621,7 @@ export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCente
   g.strokeStyle = theme.room
   roundRect(g, dayRoom.x, dayRoom.y, dayRoom.w, dayRoom.h, 4)
   g.stroke()
-  label(g, theme, 'Day room', dayRoom.x + dayRoom.w - 4, dayRoom.y + 3, 'right', false, 9)
+  label(g, theme, 'Day room', dayRoom.x + 6, dayRoom.y + 3, 'left', false, 9)
 
   // Far side of the expressway
 

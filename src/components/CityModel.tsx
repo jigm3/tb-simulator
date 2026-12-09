@@ -50,7 +50,7 @@ function BoroughPanel({ fit, onHover }: { fit: BoroughFit; onHover: (h: Hover | 
           </g>
         ))}
         {[2011, 2015, 2020, 2025].map((yr) => (
-          <text key={yr} className="city-tick" x={x(yr)} y={VH - 6} textAnchor="middle">
+          <text key={yr} className="city-tick" x={x(yr)} y={VH - 6} textAnchor={yr === y1 ? 'end' : 'middle'}>
             {yr}
           </text>
         ))}
@@ -134,9 +134,9 @@ export function CityModel() {
       )}
       <div className="city-notes">
         <p>
-          Before 2020 the model tracks a slow decline with almost no recent spread: in New York most TB comes from old infections waking up. It does
-          not explain the rise after 2022. The model has no one moving into or out of the city, and no borough figures were published for 2020;
-          2021 and 2024 come from appendix totals. Staten Island reports so few cases (10 to 28 a year) that its year-to-year swings are mostly
+          Before 2020 the model tracks a slow decline, and the fit puts almost all of it down to old infections waking up rather than recent
+          spread. It does not explain the rise after 2022: the model has no one moving into or out of the city. The chart has no 2020 point, because
+          the 2020 report has no borough table like the others; 2021 and 2024 come from appendix totals. Staten Island reports so few cases (10 to 28 a year) that its year-to-year swings are mostly
           chance.
         </p>
         {queens && (
