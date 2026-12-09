@@ -647,7 +647,8 @@ function decls(tokens: Record<string, string>): string {
  * app, or `[data-style-card='x']` for a gallery specimen.
  */
 export function styleCss(s: StylePitch, scope: string): string {
-  const shape = `${decls(s.shape)} --seg-radius: min(var(--radius-sm), 12px);`
+  // Pitches keep their own susceptible colour as the comparison baseline
+  const shape = `${decls(s.shape)} --seg-radius: min(var(--radius-sm), 12px); --baseline: var(--c-s);`
   const font = s.fontSize ? `font-size: ${s.fontSize};` : ''
   const dark = `${scope} { ${shape} ${decls(s.dark as unknown as Record<string, string>)} color-scheme: dark; font-family: var(--font-ui); ${font} background: var(--bg); color: var(--text); }`
   // The app's light mode follows <html data-theme>; a gallery specimen sets data-mode itself.

@@ -1,5 +1,5 @@
 .comparison {
-  --cmp-base: var(--c-s);
+  --cmp-base: var(--baseline, var(--c-s));
   --cmp-plan: var(--plan, var(--accent));
   margin-top: 56px;
   display: grid;
@@ -97,7 +97,7 @@
   grid-template-rows: auto 1fr;
   grid-template-areas:
     'hero chart'
-    'hero table';
+    'facts table';
   gap: 18px;
   align-items: start;
   transition: opacity var(--dur) var(--ease);
@@ -174,8 +174,12 @@
   margin-top: 8px;
 }
 
+.cmp-facts {
+  grid-area: facts;
+}
+
 .hero-facts {
-  margin: 18px 0 0;
+  margin: 0;
   display: grid;
   gap: 10px;
 }
@@ -192,12 +196,20 @@
 
 .hero-facts dd {
   margin: 2px 0 0;
+  /* the figure and its note are separate boxes, so the 18px figure never sets a tall line for the note's wrapped lines */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  line-height: 1.3;
   font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .hero-facts dd span {
+  flex: 1 1 12em;
+  line-height: 1.45;
   font-size: 12.5px;
   font-weight: 400;
   color: var(--text-2);
@@ -263,9 +275,11 @@
   .cmp-results {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
+    /* on one column the chart follows the headline numbers; the detailed facts come last */
     grid-template-areas:
       'hero'
       'chart'
-      'table';
+      'table'
+      'facts';
   }
 }

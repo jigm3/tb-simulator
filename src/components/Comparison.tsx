@@ -128,6 +128,8 @@ export function Comparison({ plan, infectiousness = DEFAULT_INFECTIOUSNESS, runs
                 ))}
               </ul>
             )}
+          </div>
+          <div className="cmp-facts">
             <dl className="hero-facts">
               <div>
                 <dt>Cases averted per outbreak</dt>

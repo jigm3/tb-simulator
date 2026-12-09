@@ -34,6 +34,8 @@
   --c-t: #169db0;
   --c-r: #62a63c;
   --c-d: #5b6576;
+  /* The baseline in plan-versus-baseline charts: a neutral grey, so it never reads as a second blue */
+  --baseline: #8d939e;
 
   --radius: 14px;
   --radius-sm: 8px;
@@ -71,6 +73,7 @@
   --c-t: #008aa0;
   --c-r: #4b912b;
   --c-d: #8a93a3;
+  --baseline: #767c87;
 
   --shadow: 0 1px 2px rgba(20, 30, 50, 0.06), 0 8px 24px rgba(20, 30, 50, 0.06);
   color-scheme: light;

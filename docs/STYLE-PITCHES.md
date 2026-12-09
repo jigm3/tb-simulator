@@ -284,3 +284,23 @@ Each pitch is shown in the mode it opens in, at 1440×900 (desktop) and 390×844
 7. **Surveillance console.** Excellent for numbers, but the hacker aesthetic sets the wrong tone for a disease that affects real people, and it overlaps with the drawing pitch.
 
 **Recommendation:** keep the default dark style as it is, adopt *Print edition* as the reference for a future light theme, and offer *Maximum legibility* as an accessibility option. The other five stay available through `?style=` for discussion.
+
+## The default style: two more critique rounds (task B5)
+
+The default was critiqued from the full `npm run screenshot` set (main view at day 0, outbreak peak and five years; story; comparison; explainer; citywide model; sensitivity; travel controls; tour; light mode; desktop and phone). These fixes change layout and one chart colour, not the look.
+
+**Round 1**
+
+| Problem | Fix |
+|---|---|
+| On phones, “Take the guided tour” squeezed beside the title and wrapped into a three-line circle. | Under 600px the header stacks: title first, then the tour and theme buttons on one row, never wrapping their text. |
+| In the comparison chart, the baseline (#7a90b8) and your plan (#8fb8ff) were both blue, so the two lines were hard to tell apart. | New `--baseline` token: a neutral grey (#8d939e dark, #767c87 light; 5.8:1 and 3.9:1 on the chart surface, ΔE at least 15 from the plan colour). Used by the chart, legend and PNG export. Pitches keep their own susceptible colour. |
+| The two live counters' numbers sat at different heights when one label (“Active TB, not yet diagnosed”) wrapped. | Counters are flex columns with the label taking the slack, so values line up. |
+| Light theme: muted text and links were just under AA contrast (found by axe). | Muted text #5f6d83 and links #2b67c9 (see DECISIONS.md). |
+
+**Round 2**
+
+| Problem | Fix |
+|---|---|
+| On phones, the comparison chart came after nine fact rows, a long scroll away from the headline it illustrates. | The detailed facts are their own grid area: on one column the order is headline numbers, chart, “What changed”, then the facts. Desktop keeps the facts under the headline. |
+| A fact's note (for example the reinfection note) wrapped with the 18px figure's tall line spacing. | The figure and its note are separate flex items; the note wraps at its own 1.45 line height. |

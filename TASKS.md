@@ -76,7 +76,7 @@ The boarding school was replaced first by an invented small town and then by New
 - [x] **B2. Coverage.** At least 85% line coverage on model code, with meaningful tests; report it.
 - [ ] **B3. Accessibility audit.** axe-core through Playwright on every page; fix every serious or critical issue.
 - [x] **B4. Style pitches.** 7 distinct themes on shared tokens, selectable with `?style=<name>`, a /styles gallery, docs/STYLE-PITCHES.md with screenshots, 2 critique rounds per style and a ranked recommendation.
-- [ ] **B5. Default style.** 2 more critique-and-fix rounds.
+- [x] **B5. Default style.** 2 more critique-and-fix rounds.
 - [ ] **B6. MORNING.md.** What changed and how to view each style.
 
 ## MORNING.md format
