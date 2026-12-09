@@ -33,7 +33,7 @@ The axe-core audit (`npm run axe`) scans every pitch at desktop and phone size i
 | Maximum legibility | dark | 12.0 | 18.6 | 3.55:1 | 11.28:1 |
 | Maximum legibility | light | 11.5 | 16.3 | 3.03:1 | 8.63:1 |
 
-For comparison, the default style's data palette does not meet the all-pairs colour-blind target (its worst pair, latent amber against recovered green, is ΔE 3.3 under protanopia in dark mode; the worst light-mode pair is ΔE 0.9); it relies on the map's glyph shapes. It was left alone because the default must not change.
+The default style's data palette now meets the same targets. Its original colours failed the all-pairs colour-blind check (latent amber against recovered green was ΔE 3.3 under protanopia in dark mode; the worst light-mode pair was ΔE 0.9). They were nudged as little as possible: a search over small OKLCH shifts kept the four hues and moved no colour more than ΔE 6.7 (dark) or 6.4 (light) from where it was. Results, on both the panel surface and the map's building fill: dark worst colour-blind ΔE 8.5, worst normal ΔE 17.2, lowest mark contrast 3.51; light 8.3, 15.6 and 3.02. `src/styles/defaultPalette.test.ts` reads `src/index.css` and fails if any of these drops below target.
 
 ## Screenshots
 

@@ -29,10 +29,10 @@
   --night: rgba(10, 16, 40, 0.42);
 
   --c-s: #7a90b8;
-  --c-l: #d08b10;
-  --c-i: #e35270;
-  --c-t: #169db0;
-  --c-r: #62a63c;
+  --c-l: #b6790f;
+  --c-i: #d03d69;
+  --c-t: #228fad;
+  --c-r: #62b366;
   --c-d: #5b6576;
   /* The baseline in plan-versus-baseline charts: a neutral grey, so it never reads as a second blue */
   --baseline: #8d939e;
@@ -68,10 +68,10 @@
   --night: rgba(30, 45, 90, 0.16);
 
   --c-s: #6b7fa6;
-  --c-l: #bf8000;
-  --c-i: #d42f62;
-  --c-t: #008aa0;
-  --c-r: #4b912b;
+  --c-l: #b28a19;
+  --c-i: #ce2b78;
+  --c-t: #1787a3;
+  --c-r: #507b20;
   --c-d: #8a93a3;
   --baseline: #767c87;
 

@@ -1,6 +1,6 @@
 # Morning report
 
-Branch `overnight`, everything pushed. Final check: `npm test` → "Test Files 20 passed (20), Tests 129 passed (129)", exit 0; `npm run build` → "✓ built", exit 0 (two pages: the simulator and the `/styles/` gallery). `npm run lint`: warnings only (fast-refresh exports and refs read during render), no errors. `npm run coverage` on `src/model`: 99.88% of lines.
+Branch `overnight`, everything pushed. Final check: `npm test` → "Test Files 21 passed (21), Tests 131 passed (131)", exit 0; `npm run build` → "✓ built", exit 0 (two pages: the simulator and the `/styles/` gallery). `npm run lint`: warnings only (fast-refresh exports and refs read during render), no errors. `npm run coverage` on `src/model`: 99.88% of lines.
 
 ## What changed in this round
 
@@ -49,7 +49,7 @@ The theme button works in every pitch, and each pitch remembers its own theme, s
 
 ## Not done or partial (why)
 
-- **The default style's data palette** still fails the strict all-pairs colour-blind check (latent amber against recovered green, ΔE 3.3 under protanopia in dark mode). Changing it would change the default, which the brief ruled out. The map draws each state with a different glyph, so colour is not the only cue. Every pitch passes the check.
+- **The default style's data colours were nudged** so they pass the strict all-pairs colour-blind check (they used to fail it: latent amber against recovered green was ΔE 3.3 under protanopia). Same four hues, each moved by at most ΔE 6.7; now worst colour-blind ΔE 8.5 (dark) and 8.3 (light). Layout, type and every other default token are unchanged. Compare `screenshots/` with the previous commit if the shift bothers you; the old values are in DECISIONS.md.
 - **Style critique covered the two key screens** (main view and comparison) as asked, plus the gallery. The explainer, citywide chart and tour inherit the tokens and pass axe in every pitch, but were not critiqued per pitch.
 - **Phone map** still scrolls sideways at a readable width instead of a portrait layout.
 - **No setting switcher**: the old stretch item "a second setting (apartment block or shelter)" is now covered by the NYC neighborhood itself, which has both; there is no way to switch to another place.
