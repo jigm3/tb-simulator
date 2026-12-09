@@ -1,6 +1,7 @@
 import { runAbm, type AbmResult } from '../model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
 import { type BatchSummary, runBatch } from './batch.ts'
+import { type Tornado, tornado } from '../model/sensitivity.ts'
 
 export const DEFAULT_SEED = 142
 
@@ -18,8 +19,20 @@ export interface PairResponse {
   baseline: AbmResult
 }
 
-export type SimRequest = PairRequest | BatchRequest
-export type SimResponse = PairResponse | BatchProgress | BatchResponse
+export type SimRequest = PairRequest | BatchRequest | TornadoRequest
+export type SimResponse = PairResponse | BatchProgress | BatchResponse | TornadoResponse
+
+export interface TornadoRequest {
+  type: 'tornado'
+  id: number
+  plan: Controls
+  seeds: number
+}
+export interface TornadoResponse {
+  type: 'tornado'
+  id: number
+  result: Tornado
+}
 
 // ---- batch (scenario comparison), filled in by the comparison module
 export interface BatchRequest {
@@ -56,5 +69,11 @@ export function handleRequest(req: SimRequest, post: (m: SimResponse) => void): 
       post({ type: 'progress', id: req.id, done, total })
     })
     post({ type: 'batch', id: req.id, summary })
+  } else if (req.type === 'tornado') {
+    const result = tornado(req.plan, {
+      seeds: req.seeds,
+      onProgress: (done, total) => post({ type: 'progress', id: req.id, done, total }),
+    })
+    post({ type: 'tornado', id: req.id, result })
   }
 }

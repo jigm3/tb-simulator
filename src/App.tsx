@@ -3,6 +3,7 @@ import { CampusView } from './components/CampusView.tsx'
 import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
 import { Explainer } from './components/Explainer.tsx'
+import { Sensitivity } from './components/Sensitivity.tsx'
 import { EpiCurve } from './components/EpiCurve.tsx'
 import { Counters, PopulationBar, casesSoFar } from './components/LiveStats.tsx'
 import { Tour } from './components/Tour.tsx'
@@ -67,6 +68,7 @@ function App() {
   // The playback clock re-renders App several times a second; these parts do not depend on it.
   const controlsPanel = useMemo(() => <ControlsPanel controls={plan} onChange={setPlan} />, [plan])
   const comparison = useMemo(() => <Comparison plan={plan} />, [plan])
+  const sensitivity = useMemo(() => <Sensitivity plan={plan} />, [plan])
   const explainer = useMemo(() => <Explainer />, [])
 
   return (
@@ -145,6 +147,8 @@ function App() {
       </main>
 
       {comparison}
+
+      {sensitivity}
 
       {explainer}
     </div>

@@ -55,7 +55,7 @@ The audience is a curious non-expert, such as a med school interviewer, plus any
 
 ## Stretch (only after 0–10 are done)
 
-- [ ] Sensitivity analysis: a tornado chart showing which parameters change "cases averted" the most across their ranges
+- [x] Sensitivity analysis: a tornado chart showing which parameters change "cases averted" the most across their ranges
 - [ ] A second setting: a dense apartment block or a shelter, with its own schedule
 - [x] Shareable scenarios: encode all slider values in the URL
 - [x] Export a scenario comparison as a PNG with title, parameters and source line
