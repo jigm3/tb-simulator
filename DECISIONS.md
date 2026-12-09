@@ -17,3 +17,6 @@
 - Task 1: preventive treatment is offered to all traced contacts without an infection test; only latently infected people benefit. Screen-positive people are assumed to be confirmed and treated (false positives are not modelled).
 - Task 1: the school is a closed population, with no infection from the surrounding community (keeps the outbreak attributable to the school).
 - Task 1: docs/PARAMETERS.md is generated from params.ts (npm run docs:params), and a test fails if they drift apart.
+- Task 2: "recovered" is split into two relapse-window compartments (after full vs incomplete treatment) and a stable R, so relapse risk is a true cumulative probability (3.8% / 16%) rather than an endless hazard. The UI adds them together as "recovered".
+- Task 2: closed population with no enrolment or graduation, and no school holidays; deaths accumulate in D. Five years without turnover is a simplification.
+- Task 2: successful preventive treatment moves people to R (protected, reinfection RR 0.21), following Ragonnet 2022's model structure.
