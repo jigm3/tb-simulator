@@ -3,6 +3,10 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Relative asset paths, so the same build works at the GitHub Pages project URL
+  // (https://<user>.github.io/tb-simulator/), at a site root and under `vite preview`.
+  // Set VITE_BASE (e.g. "/tb-simulator/") to use an absolute base instead.
+  base: process.env.VITE_BASE ?? './',
   plugins: [react()],
   test: {
     environment: 'jsdom',
