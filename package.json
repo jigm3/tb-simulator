@@ -11,6 +11,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "screenshot": "tsx scripts/screenshot.ts",
+    "perf": "tsx scripts/perf.ts",
     "docs:params": "tsx scripts/gen-params-doc.ts"
   },
   "dependencies": {

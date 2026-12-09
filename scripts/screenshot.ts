@@ -41,7 +41,7 @@ async function main(): Promise<void> {
   }
 
   await mkdir(OUT_DIR, { recursive: true })
-  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], {
     stdio: 'ignore',
   })
 

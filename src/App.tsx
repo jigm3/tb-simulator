@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CampusView } from './components/CampusView.tsx'
 import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
@@ -41,6 +41,11 @@ function App() {
 
   const isBaseline = runs ? JSON.stringify(runs.controls) === JSON.stringify(DEFAULT_CONTROLS) : true
   const day = Math.min(pb.day, DAYS)
+
+  // The playback clock re-renders App several times a second; these parts do not depend on it.
+  const controlsPanel = useMemo(() => <ControlsPanel controls={plan} onChange={setPlan} />, [plan])
+  const comparison = useMemo(() => <Comparison plan={plan} />, [plan])
+  const explainer = useMemo(() => <Explainer />, [])
 
   return (
     <div className="app">
@@ -96,13 +101,13 @@ function App() {
               </section>
             </>
           )}
-          <ControlsPanel controls={plan} onChange={setPlan} />
+          {controlsPanel}
         </aside>
       </main>
 
-      <Comparison plan={plan} />
+      {comparison}
 
-      <Explainer />
+      {explainer}
     </div>
   )
 }
