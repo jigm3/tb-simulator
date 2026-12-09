@@ -314,6 +314,10 @@ export function runAbm(opts: AbmOptions): AbmResult {
     !homogeneous && state[i] === ST.T && day < txStart[i] + infDaysTx
 
   // Daily scratch
+  const bedFlag = new Uint8Array(L.bedroomMembers.length)
+  const commonFlag = new Uint8Array(SCHOOL.dorms)
+  const classFlag = new Uint8Array(L.classMembers.length)
+  const sittingFlag = new Uint8Array(SCHOOL.yearGroups)
   const hazard = new Float64Array(n)
   const bestContrib = new Float64Array(n)
   const bestRoom = new Int32Array(n)
@@ -437,16 +441,41 @@ export function runAbm(opts: AbmOptions): AbmResult {
       }
     } else {
       const dayInv = () => (rng.chance(p.dayWindowsOpenShare) ? dayInvOpen : dayInvClosed)
-      for (let b = 0; b < L.bedroomMembers.length; b++) {
-        const inv = rng.chance(c.nightWindowsOpenShare) ? dayInvOpen : dayInvClosed
-        exposeRoom(L.bedroomMembers[b], L.bedroomRoom[b], h.night, p.bedroomVolume, inv, day)
+      // Only rooms that hold at least one infectious (non-isolated) person matter today
+      bedFlag.fill(0)
+      commonFlag.fill(0)
+      classFlag.fill(0)
+      sittingFlag.fill(0)
+      let any = false
+      for (let i = 0; i < n; i++) {
+        if (!infectious(i, day) || isolated(i, day)) continue
+        any = true
+        const a = L.agents[i]
+        if (a.bedroom >= 0) bedFlag[a.bedroom] = 1
+        if (a.dorm >= 0) commonFlag[a.dorm] = 1
+        if (a.klass >= 0) classFlag[a.klass] = 1
+        if (a.sitting >= 0) sittingFlag[a.sitting] = 1
+        else sittingFlag.fill(1)
       }
-      const commonHours = weekday ? h.commonWeekday : h.commonWeekend
-      for (let d = 0; d < SCHOOL.dorms; d++) exposeRoom(L.commonMembers[d], L.commonRoom[d], commonHours, p.commonRoomVolume, dayInv(), day)
-      if (weekday) {
-        for (let k = 0; k < L.classMembers.length; k++) exposeRoom(L.classMembers[k], L.classRoom[k], h.classes, p.classroomVolume, dayInv(), day)
+      if (any) {
+        for (let b = 0; b < L.bedroomMembers.length; b++) {
+          if (!bedFlag[b]) continue
+          const inv = rng.chance(c.nightWindowsOpenShare) ? dayInvOpen : dayInvClosed
+          exposeRoom(L.bedroomMembers[b], L.bedroomRoom[b], h.night, p.bedroomVolume, inv, day)
+        }
+        const commonHours = weekday ? h.commonWeekday : h.commonWeekend
+        for (let d = 0; d < SCHOOL.dorms; d++) {
+          if (commonFlag[d]) exposeRoom(L.commonMembers[d], L.commonRoom[d], commonHours, p.commonRoomVolume, dayInv(), day)
+        }
+        if (weekday) {
+          for (let k = 0; k < L.classMembers.length; k++) {
+            if (classFlag[k]) exposeRoom(L.classMembers[k], L.classRoom[k], h.classes, p.classroomVolume, dayInv(), day)
+          }
+        }
+        for (let s = 0; s < L.sittingMembers.length; s++) {
+          if (sittingFlag[s]) exposeRoom(L.sittingMembers[s], L.diningRoom, h.meals, p.diningVolume, dayInv(), day)
+        }
       }
-      for (let s = 0; s < L.sittingMembers.length; s++) exposeRoom(L.sittingMembers[s], L.diningRoom, h.meals, p.diningVolume, dayInv(), day)
       // Clinic: isolated patients and clinic staff, mechanically ventilated
       let clinicQuanta = 0
       for (let i = 0; i < n; i++) if (isolated(i, day)) clinicQuanta += p.quantaPerHour * mult[i]
