@@ -2,6 +2,7 @@ import { runAbm, type AbmResult } from '../model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
 import { type BatchSummary, runBatch } from './batch.ts'
 import { type Tornado, tornado } from '../model/sensitivity.ts'
+import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS, scenarioParams } from '../model/scenario.ts'
 
 export const DEFAULT_SEED = 142
 
@@ -10,6 +11,7 @@ export interface PairRequest {
   id: number
   seed: number
   plan: Controls
+  infectiousness: InfectiousnessKey
 }
 
 export interface PairResponse {
@@ -27,6 +29,7 @@ export interface TornadoRequest {
   id: number
   plan: Controls
   seeds: number
+  infectiousness: InfectiousnessKey
 }
 export interface TornadoResponse {
   type: 'tornado'
@@ -41,6 +44,7 @@ export interface BatchRequest {
   runs: number
   plan: Controls
   days: number
+  infectiousness: InfectiousnessKey
 }
 export interface BatchProgress {
   type: 'progress'
@@ -54,24 +58,34 @@ export interface BatchResponse {
   summary: BatchSummary
 }
 
-export function runPair(seed: number, plan: Controls): { plan: AbmResult; baseline: AbmResult } {
-  const baseline = runAbm({ seed, controls: DEFAULT_CONTROLS })
+export function runPair(
+  seed: number,
+  plan: Controls,
+  infectiousness: InfectiousnessKey = DEFAULT_INFECTIOUSNESS,
+): { plan: AbmResult; baseline: AbmResult } {
+  const params = scenarioParams(infectiousness)
+  const baseline = runAbm({ seed, controls: DEFAULT_CONTROLS, params })
   const same = JSON.stringify(plan) === JSON.stringify(DEFAULT_CONTROLS)
-  return { baseline, plan: same ? baseline : runAbm({ seed, controls: plan }) }
+  return { baseline, plan: same ? baseline : runAbm({ seed, controls: plan, params }) }
 }
 
 export function handleRequest(req: SimRequest, post: (m: SimResponse) => void): void {
   if (req.type === 'pair') {
-    const r = runPair(req.seed, req.plan)
+    const r = runPair(req.seed, req.plan, req.infectiousness)
     post({ type: 'pair', id: req.id, ...r })
   } else if (req.type === 'batch') {
-    const summary = runBatch(req.plan, req.runs, req.days, (done, total) => {
-      post({ type: 'progress', id: req.id, done, total })
-    })
+    const summary = runBatch(
+      req.plan,
+      req.runs,
+      req.days,
+      (done, total) => post({ type: 'progress', id: req.id, done, total }),
+      scenarioParams(req.infectiousness),
+    )
     post({ type: 'batch', id: req.id, summary })
   } else if (req.type === 'tornado') {
     const result = tornado(req.plan, {
       seeds: req.seeds,
+      base: scenarioParams(req.infectiousness),
       onProgress: (done, total) => post({ type: 'progress', id: req.id, done, total }),
     })
     post({ type: 'tornado', id: req.id, result })

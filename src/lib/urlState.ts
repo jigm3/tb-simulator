@@ -1,9 +1,10 @@
 import { CONTROL_BOUNDS, type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
+import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS, isInfectiousnessKey } from '../model/scenario.ts'
 
 /**
  * Shareable scenarios: the plan (and the live run's seed) live in the URL query string.
  * Only values that differ from the baseline are written, with short keys, e.g.
- * `?screen=cxr&every=90&tpt=80,82&seed=7`. Anything malformed or out of range is ignored
+ * `?screen=cxr&every=90&tpt=80,82&inf=high&seed=7`. Anything malformed or out of range is ignored
  * or clamped, so a hand-edited link can never put the model outside its slider bounds.
  */
 
@@ -18,9 +19,16 @@ const num = (s: string | null): number | null => {
 export interface UrlScenario {
   controls: Controls
   seed: number | null
+  /** How infectious TB cases are (scenario setting, shared by baseline and plan) */
+  infectiousness: InfectiousnessKey
 }
 
-export function encodeScenario(c: Controls, seed: number | null, defaultSeed: number): string {
+export function encodeScenario(
+  c: Controls,
+  seed: number | null,
+  defaultSeed: number,
+  infectiousness: InfectiousnessKey = DEFAULT_INFECTIOUSNESS,
+): string {
   const q = new URLSearchParams()
   const d = DEFAULT_CONTROLS
   if (c.diagnosisDelayDays !== d.diagnosisDelayDays) q.set('delay', String(Math.round(c.diagnosisDelayDays)))
@@ -32,6 +40,7 @@ export function encodeScenario(c: Controls, seed: number | null, defaultSeed: nu
   if (c.adherence !== d.adherence) q.set('finish', pct(c.adherence))
   if (c.nightWindowsOpenShare !== d.nightWindowsOpenShare) q.set('windows', pct(c.nightWindowsOpenShare))
   if (c.studentsPerBedroom !== d.studentsPerBedroom) q.set('bed', String(Math.round(c.studentsPerBedroom)))
+  if (infectiousness !== DEFAULT_INFECTIOUSNESS) q.set('inf', infectiousness)
   if (seed !== null && seed !== defaultSeed) q.set('seed', String(seed))
   const s = q.toString()
   return s ? `?${s}` : ''
@@ -65,5 +74,6 @@ export function decodeScenario(search: string): UrlScenario {
   if (bed !== null) c.studentsPerBedroom = Math.round(clamp(bed, B.studentsPerBedroom))
   const seedRaw = num(q.get('seed'))
   const seed = seedRaw !== null && Number.isInteger(seedRaw) && seedRaw > 0 && seedRaw < 2 ** 31 ? seedRaw : null
-  return { controls: c, seed }
+  const inf = q.get('inf')
+  return { controls: c, seed, infectiousness: isInfectiousnessKey(inf) ? inf : DEFAULT_INFECTIOUSNESS }
 }

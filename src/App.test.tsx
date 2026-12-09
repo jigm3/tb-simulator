@@ -20,14 +20,25 @@ describe('App and the address bar', () => {
     expect(window.location.search).toBe('')
     window.history.replaceState(null, '', '/')
   })
+
+  it('opens a shared infectiousness setting, which Reset to baseline leaves alone', () => {
+    window.history.replaceState(null, '', '/?inf=high&delay=30')
+    render(<App />)
+    expect(screen.getByRole('radio', { name: 'Smear\u2011positive' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to baseline' }))
+    expect(window.location.search).toBe('?inf=high')
+    fireEvent.click(screen.getByRole('radio', { name: 'Typical' }))
+    expect(window.location.search).toBe('')
+    window.history.replaceState(null, '', '/')
+  })
 })
 
 describe('Guided tour', () => {
-  it('walks through three presets, setting the plan at each stop', () => {
+  it('walks through four presets, setting the plan and infectiousness at each stop', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Take the guided tour' }))
     expect(screen.getByRole('heading', { name: 'No extra measures' })).toBeInTheDocument()
-    expect(screen.getByText(/1 of 3/)).toBeInTheDocument()
+    expect(screen.getByText(/1 of 4/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('heading', { name: 'Find cases sooner' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: /Screening campaigns/ })).toBeChecked()
@@ -35,8 +46,12 @@ describe('Guided tour', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('heading', { name: 'Fresher air, more space' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: /Screening campaigns/ })).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'If the TB is very infectious' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Very infectious' })).toHaveAttribute('aria-checked', 'true')
+    expect(window.location.search).toContain('inf=veryHigh')
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
-    expect(screen.queryByRole('heading', { name: 'Fresher air, more space' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'If the TB is very infectious' })).toBeNull()
     window.history.replaceState(null, '', '/')
   })
 })

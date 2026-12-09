@@ -128,7 +128,7 @@ async function main(): Promise<void> {
           const run = page.getByRole('button', { name: /Run 100/ })
           await run.scrollIntoViewIfNeeded()
           await run.click()
-          await page.getByText('Cases averted over 5 years').waitFor({ timeout: 120_000 })
+          await page.getByText('Cases averted per outbreak').waitFor({ timeout: 120_000 })
           await page.waitForTimeout(300)
           await save(page, `${vp.name}-comparison`, '#compare')
 

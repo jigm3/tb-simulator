@@ -93,6 +93,8 @@
 .cmp-results {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
+  /* the hero column is the tallest: let the last row take the slack, so the table sits under the chart */
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     'hero chart'
     'hero table';
@@ -129,19 +131,47 @@
   color: var(--text-2);
 }
 
-.hero-value {
-  font-size: 64px;
+.headline-stats {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.headline-stats li {
+  display: grid;
+  gap: 2px;
+}
+
+.hs-value {
+  font-size: 38px;
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  margin-top: 6px;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
-.hero-sub {
-  margin-top: 8px;
-  font-size: 13.5px;
+.headline-stats .is-lead .hs-value {
+  font-size: 60px;
+  letter-spacing: -0.03em;
+}
+
+.hs-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hs-detail {
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--text-2);
+}
+
+.hero-none {
+  font-size: 34px;
+  font-weight: 600;
+  margin-top: 8px;
 }
 
 .hero-facts {
@@ -232,6 +262,7 @@
 @media (max-width: 980px) {
   .cmp-results {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     grid-template-areas:
       'hero'
       'chart'

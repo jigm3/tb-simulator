@@ -4,6 +4,8 @@ import type { BatchSummary, Summary } from '../sim/batch.ts'
 import { simClient } from '../sim/simClient.ts'
 import { useWidth } from '../lib/useWidth.ts'
 import { downloadComparisonPng } from '../lib/exportPng.ts'
+import { fmt1, headlineStats, negligible, pct0, signed, takeaway } from '../lib/framing.ts'
+import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS, INFECTIOUSNESS } from '../model/scenario.ts'
 import './Comparison.css'
 
 const RUNS = 100
@@ -11,12 +13,12 @@ const DAYS = 5 * 365
 
 interface Props {
   plan: Controls
+  /** How infectious TB cases are; applies to baseline and plan alike */
+  infectiousness?: InfectiousnessKey
   /** Runs per scenario (100 in the app; fewer in tests) */
   runs?: number
 }
 
-const fmt1 = (v: number) => (Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v).toString())
-const signed = (v: number) => (v < 0 ? `\u2212${Math.abs(v)}` : `${v}`)
 const fmtRange = (s: Summary) => `${signed(Math.round(s.p05))} to ${signed(Math.round(s.p95))}`
 
 /** Human-readable list of what differs between the plan and the baseline. */
@@ -42,26 +44,27 @@ export function describeChanges(plan: Controls): { lever: string; baseline: stri
   return rows
 }
 
-export function takeaway(s: BatchSummary): string {
-  const m = s.averted.mean
-  if (m >= 0.5) return `Your plan prevents about ${fmt1(m)} TB cases per outbreak on average, over five years.`
-  if (m <= -0.5) return `Your plan leads to about ${fmt1(-m)} more TB cases per outbreak than the baseline.`
-  return 'Your plan makes little difference to the number of TB cases in this school.'
+export { takeaway }
+
+/** Plain description of the scenario's infectiousness, for captions and the PNG. */
+export function describeInfectiousness(key: InfectiousnessKey): string {
+  const o = INFECTIOUSNESS[key]
+  return `How infectious TB cases are: ${o.label.toLowerCase()}, ${o.q} quanta/h per untreated case (Escombe 2008), the same in both scenarios.`
 }
 
-export function Comparison({ plan, runs = RUNS }: Props) {
+export function Comparison({ plan, infectiousness = DEFAULT_INFECTIOUSNESS, runs = RUNS }: Props) {
   const [summary, setSummary] = useState<BatchSummary | null>(null)
-  const [ranFor, setRanFor] = useState<Controls | null>(null)
+  const [ranFor, setRanFor] = useState<{ plan: Controls; infectiousness: InfectiousnessKey } | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const running = progress !== null
   const changes = describeChanges(plan)
-  const stale = summary && ranFor && JSON.stringify(ranFor) !== JSON.stringify(plan)
+  const stale = summary && ranFor && JSON.stringify(ranFor) !== JSON.stringify({ plan, infectiousness })
 
   const run = () => {
-    const snapshot = plan
+    const snapshot = { plan, infectiousness }
     setProgress(0)
     simClient
-      .batch(snapshot, runs, DAYS, (done, total) => setProgress(done / total))
+      .batch(snapshot.plan, runs, DAYS, (done, total) => setProgress(done / total), snapshot.infectiousness)
       .then((s) => {
         setSummary(s)
         setRanFor(snapshot)
@@ -94,24 +97,50 @@ export function Comparison({ plan, runs = RUNS }: Props) {
           <button
             type="button"
             className="ghost-button"
-            onClick={() => downloadComparisonPng({ summary, title: takeaway(summary), changes: describeChanges(ranFor) })}
+            onClick={() =>
+              downloadComparisonPng({
+                summary,
+                title: takeaway(summary),
+                changes: describeChanges(ranFor.plan),
+                scenario: describeInfectiousness(ranFor.infectiousness),
+                q: INFECTIOUSNESS[ranFor.infectiousness].q,
+              })
+            }
           >
             Download as PNG
           </button>
         )}
-        {!running && stale && <p className="stale">Your plan has changed since this comparison was run.</p>}
+        {!running && stale && <p className="stale">Your plan or the infectiousness setting has changed since this comparison was run.</p>}
         {!running && !summary && changes.length === 0 && <p className="stale">Tip: change some levers in “Your plan” first.</p>}
       </div>
 
       {summary && ranFor && (
         <div className={`cmp-results${running ? ' is-dim' : ''}`}>
           <div className="cmp-hero">
-            <p className="hero-label">Cases averted over 5 years</p>
-            <p className="hero-value">{fmt1(summary.averted.mean)}</p>
-            <p className="hero-sub">
-              per outbreak, on average across {summary.runs} paired runs. 90% of runs: {fmtRange(summary.averted)}. A negative number means a run where chance gave the plan more cases.
-            </p>
+            <p className="hero-label">Your plan against the baseline, over {summary.runs} paired runs</p>
+            {negligible(summary) ? (
+              <p className="hero-none">Little difference</p>
+            ) : (
+              <ul className="headline-stats">
+                {headlineStats(summary).map((h, i) => (
+                  <li key={h.label} className={i === 0 ? 'is-lead' : undefined}>
+                    <p className="hs-value">{h.value}</p>
+                    <p className="hs-label">{h.label}</p>
+                    <p className="hs-detail">{h.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
             <dl className="hero-facts">
+              <div>
+                <dt>Cases averted per outbreak</dt>
+                <dd>
+                  {fmt1(summary.averted.mean)}{' '}
+                  <span>
+                    avg · 90% of runs: {fmtRange(summary.averted)}. A negative number is a run where chance gave the plan more cases.
+                  </span>
+                </dd>
+              </div>
               <div>
                 <dt>TB cases, baseline</dt>
                 <dd>
@@ -127,7 +156,7 @@ export function Comparison({ plan, runs = RUNS }: Props) {
               <div>
                 <dt>Runs where TB spread beyond the first case</dt>
                 <dd>
-                  {Math.round(summary.spreadBaseline * 100)}% <span>→ {Math.round(summary.spreadPlan * 100)}%</span>
+                  {pct0(summary.spreadBaseline)} <span>→ {pct0(summary.spreadPlan)}</span>
                 </dd>
               </div>
               <div>
@@ -143,7 +172,7 @@ export function Comparison({ plan, runs = RUNS }: Props) {
           </div>
           <div className="cmp-table card">
             <h3>What changed</h3>
-            {describeChanges(ranFor).length ? (
+            {describeChanges(ranFor.plan).length ? (
               <table className="data-table">
                 <thead>
                   <tr>
@@ -153,7 +182,7 @@ export function Comparison({ plan, runs = RUNS }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {describeChanges(ranFor).map((r) => (
+                  {describeChanges(ranFor.plan).map((r) => (
                     <tr key={r.lever}>
                       <th scope="row">{r.lever}</th>
                       <td>{r.baseline}</td>
@@ -165,6 +194,7 @@ export function Comparison({ plan, runs = RUNS }: Props) {
             ) : (
               <p className="muted">Nothing: the plan was the same as the baseline, so the two scenarios are identical.</p>
             )}
+            <p className="muted small">{describeInfectiousness(ranFor.infectiousness)}</p>
             <p className="muted small">
               {summary.runs * 2} simulations in {(summary.ms / 1000).toFixed(1)} s, in a background worker.
             </p>

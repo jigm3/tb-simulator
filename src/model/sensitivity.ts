@@ -46,8 +46,7 @@ function odeCases(p: ParamValues, c: Controls): number {
 }
 
 /** Parameters ranked by their effect on cases averted in the compartmental model. */
-export function screenParameters(plan: Controls, top = 10): ParamKey[] {
-  const base = defaultParamValues()
+export function screenParameters(plan: Controls, top = 10, base: ParamValues = defaultParamValues()): ParamKey[] {
   const averted = (p: ParamValues) => odeCases(p, DEFAULT_CONTROLS) - odeCases(p, plan)
   const central = averted(base)
   const scored: { key: ParamKey; width: number }[] = []
@@ -79,12 +78,18 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 
 export function tornado(
   plan: Controls,
-  opts: { seeds?: number; top?: number; onProgress?: (done: number, total: number) => void } = {},
+  opts: {
+    seeds?: number
+    top?: number
+    onProgress?: (done: number, total: number) => void
+    /** Central parameter values (default: the sourced defaults); each bar moves one of them to its range ends */
+    base?: ParamValues
+  } = {},
 ): Tornado {
   const t0 = performance.now()
   const seeds = opts.seeds ?? 30
-  const keys = screenParameters(plan, opts.top ?? 10)
-  const base = defaultParamValues()
+  const base = opts.base ?? defaultParamValues()
+  const keys = screenParameters(plan, opts.top ?? 10, base)
   const total = 1 + keys.length * 2
   let done = 0
   const tick = () => opts.onProgress?.(++done, total)

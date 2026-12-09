@@ -1,6 +1,6 @@
 # Morning report
 
-Branch `overnight`, all pushed. Final check: `npm test` → "Test Files 13 passed (13), Tests 52 passed (52)", exit 0; `npm run build` → "✓ built", exit 0 (JS 104.7 kB gzipped plus a 6 kB worker; CSS 5.9 kB). `npm run lint` shows only fast-refresh style warnings, no errors.
+Branch `overnight`, all pushed. Final check: `npm test` → "Test Files 14 passed (14), Tests 61 passed (61)", exit 0; `npm run build` → "✓ built", exit 0 (JS 106.5 kB gzipped plus a 6 kB worker; CSS 6.0 kB). `npm run lint` shows only fast-refresh style warnings, no errors.
 
 ## Done (task number, one line each, with evidence pointer)
 
@@ -16,8 +16,9 @@ Branch `overnight`, all pushed. Final check: `npm test` → "Test Files 13 passe
 - **9. Visual QA**: `npm run screenshot` captures all required views at 1440×900 and 390×844, over four critique rounds. Round 1 found the phone page scrolling sideways; it is fixed. PROGRESS.md "Task 9"; `screenshots/qa/round-1..3/`, final set in `screenshots/`.
 - **10. GitHub Pages**: relative Vite base (verified from a `/tb-simulator/` subpath), deploy workflow on push to `main` or `overnight`, and README. PROGRESS.md "Task 10".
 - **Stretch, shareable URLs**: the plan and seed live in the query string, with a "Copy link to this plan" button. PROGRESS.md "Stretch: shareable scenarios".
-- **Stretch, guided tour**: 3 presets with annotations and the run's own numbers. PROGRESS.md "Stretch: guided tour"; `screenshots/stretch-tour-*.png`.
+- **Stretch, guided tour**: 4 presets (the 4th added in the follow-up) with annotations and the run's own numbers. PROGRESS.md "Stretch: guided tour"; `screenshots/stretch-tour-*.png`.
 - **Stretch, PNG export**: a self-contained 1600×1000 figure with title, chart, changes, parameters and sources. PROGRESS.md "Stretch: PNG export"; `screenshots/stretch-export-*.png`.
+- **Follow-up (after review): infectiousness setting and outcome-first headline.** The comparison now leads with the relative change in cases, the infections prevented and the chance of a 10+ case outbreak, with absolute counts underneath (also in the PNG and the tour). There is a sourced infectiousness choice, saved in shared links (`inf=`), and a 4th tour stop, "If the TB is very infectious". PROGRESS.md "Follow-up: infectiousness and headline"; `screenshots/desktop-comparison.png`, `screenshots/stretch-tour-infectious-*.png`.
 - **Stretch, tornado sensitivity chart**: ODE screen, then agent-model bars on 30 paired seeds; about 22 s in the worker. PROGRESS.md "Stretch: tornado"; `screenshots/stretch-tornado-*.png`.
 
 ## Not done or partial (why)
@@ -49,7 +50,7 @@ Also invented, outside `params.ts`: the school structure and timetable in `src/m
 
 ## Decisions I made that you should check (top 5 from DECISIONS.md)
 
-1. **Infectiousness q = 1.25 quanta/h** (Riley's ward average via Escombe 2008), the lowest human-derived value. With it, the school's median is 3 cases in 5 years (90% range 0–22). Every higher sourced value (3.9–13) gave whole-school epidemics. The tornado chart shows this is by far the most influential number.
+1. **Infectiousness q = 1.25 quanta/h** (Riley's ward average via Escombe 2008), the lowest human-derived value. With it, the school's median is 3 cases in 5 years (90% range 0–22). Re-measured with the finished model (100 paired runs, 5 years): q = 3.9 gives 18.7 cases on average (60% of runs reach 10+), and q = 8.2 gives 45 (74%). The tornado chart shows this is by far the most influential number. Because of that, the app now offers it as a scenario setting, "How infectious TB cases are": typical 1.25, smear-positive 3.9 or very infectious 8.2, all from Escombe 2008. It applies to the baseline and the plan alike.
 2. **All students use the age-15+ latency rates** (Ragonnet 2022: early progression 0.1/yr, stabilisation 2/yr). The 5–14 rates would make about 31% of infections progress, which conflicts with the 5–10% lifetime risk in the WHO fact sheet.
 3. **Incomplete treatment = Menzies 2009's relapse after only 1–2 months of rifampin (16%)**, because no source gives relapse for people who stop early. The model has no drug resistance, and the explainer says so.
 4. **The default live run is seed 142, an upper-tail outbreak** (14 cases over 5 years, counting relapses; the median run has 3). It was chosen so the opening view shows something happening. The caption now states the run's actual count, and the 100-run comparison gives the honest range.

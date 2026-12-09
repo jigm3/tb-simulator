@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CampusView } from './components/CampusView.tsx'
 import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
+import { InfectiousnessPicker } from './components/InfectiousnessPicker.tsx'
+import type { InfectiousnessKey } from './model/scenario.ts'
 import { Explainer } from './components/Explainer.tsx'
 import { Sensitivity } from './components/Sensitivity.tsx'
 import { EpiCurve } from './components/EpiCurve.tsx'
@@ -25,13 +27,14 @@ function App() {
   const [fromUrl] = useState(() => decodeScenario(typeof window === 'undefined' ? '' : window.location.search))
   const [plan, setPlan] = useState<Controls>(fromUrl.controls)
   const [seed, setSeed] = useState(fromUrl.seed ?? DEFAULT_SEED)
+  const [inf, setInf] = useState<InfectiousnessKey>(fromUrl.infectiousness)
 
   // Keep the address bar in step with the plan, so copying the URL shares the scenario
   useEffect(() => {
-    const url = `${window.location.pathname}${encodeScenario(plan, seed, DEFAULT_SEED)}${window.location.hash}`
+    const url = `${window.location.pathname}${encodeScenario(plan, seed, DEFAULT_SEED, inf)}${window.location.hash}`
     window.history.replaceState(null, '', url)
-  }, [plan, seed])
-  const [runs, setRuns] = useState<{ plan: AbmResult; baseline: AbmResult; controls: Controls } | null>(null)
+  }, [plan, seed, inf])
+  const [runs, setRuns] = useState<{ plan: AbmResult; baseline: AbmResult; controls: Controls; inf: InfectiousnessKey } | null>(null)
   const [busy, setBusy] = useState(true)
   const reducedMotion = usePrefersReducedMotion()
   const pb = usePlayback(DAYS, reducedMotion)
@@ -42,14 +45,14 @@ function App() {
     const ticket = ++latest.current
     setBusy(true)
     const t = setTimeout(() => {
-      simClient.pair(seed, plan).then((r) => {
+      simClient.pair(seed, plan, inf).then((r) => {
         if (ticket !== latest.current) return
-        setRuns({ ...r, controls: plan })
+        setRuns({ ...r, controls: plan, inf })
         setBusy(false)
       })
     }, 140)
     return () => clearTimeout(t)
-  }, [plan, seed])
+  }, [plan, seed, inf])
 
   const isBaseline = runs ? JSON.stringify(runs.controls) === JSON.stringify(DEFAULT_CONTROLS) : true
   const day = Math.min(pb.day, DAYS)
@@ -58,17 +61,22 @@ function App() {
     const stop = TOUR[n]
     setTourStep(n)
     setPlan(stop.plan)
+    setInf(stop.infectiousness)
     pb.seek(stop.day)
     pb.setSpeedIdx(4)
     pb.setPlaying(!reducedMotion)
   }
   const totalPlan = runs ? casesSoFar(runs.plan, DAYS) : 0
   const totalBase = runs ? casesSoFar(runs.baseline, DAYS) : 0
+  const tourStop = tourStep === null ? null : TOUR[tourStep]
+  const tourReady =
+    runs && tourStop && runs.inf === tourStop.infectiousness && JSON.stringify(runs.controls) === JSON.stringify(tourStop.plan)
 
   // The playback clock re-renders App several times a second; these parts do not depend on it.
   const controlsPanel = useMemo(() => <ControlsPanel controls={plan} onChange={setPlan} />, [plan])
-  const comparison = useMemo(() => <Comparison plan={plan} />, [plan])
-  const sensitivity = useMemo(() => <Sensitivity plan={plan} />, [plan])
+  const picker = useMemo(() => <InfectiousnessPicker value={inf} onChange={setInf} />, [inf])
+  const comparison = useMemo(() => <Comparison plan={plan} infectiousness={inf} />, [plan, inf])
+  const sensitivity = useMemo(() => <Sensitivity plan={plan} infectiousness={inf} />, [plan, inf])
   const explainer = useMemo(() => <Explainer />, [])
 
   return (
@@ -131,7 +139,16 @@ function App() {
               step={tourStep}
               onStep={goTour}
               onClose={() => setTourStep(null)}
-              cases={runs && JSON.stringify(runs.controls) === JSON.stringify(TOUR[tourStep].plan) ? { plan: totalPlan, baseline: totalBase } : null}
+              cases={
+                tourReady
+                  ? {
+                      plan: totalPlan,
+                      baseline: totalBase,
+                      infPlan: runs.plan.totals.infections,
+                      infBaseline: runs.baseline.totals.infections,
+                    }
+                  : null
+              }
             />
           )}
           {runs && (
@@ -142,6 +159,7 @@ function App() {
               </section>
             </>
           )}
+          {picker}
           {controlsPanel}
         </aside>
       </main>

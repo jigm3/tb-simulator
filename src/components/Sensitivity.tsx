@@ -4,6 +4,7 @@ import type { Tornado } from '../model/sensitivity.ts'
 import { simClient } from '../sim/simClient.ts'
 import { useWidth } from '../lib/useWidth.ts'
 import { AssumptionBadge } from './ui.tsx'
+import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS } from '../model/scenario.ts'
 import './Sensitivity.css'
 
 const SEEDS = 30
@@ -24,19 +25,27 @@ export function takeawayTornado(t: Tornado): string {
   return `Cases averted depend most on ${top.label.charAt(0).toLowerCase()}${top.label.slice(1)}.`
 }
 
-export function Sensitivity({ plan, seeds = SEEDS }: { plan: Controls; seeds?: number }) {
+export function Sensitivity({
+  plan,
+  infectiousness = DEFAULT_INFECTIOUSNESS,
+  seeds = SEEDS,
+}: {
+  plan: Controls
+  infectiousness?: InfectiousnessKey
+  seeds?: number
+}) {
   const [result, setResult] = useState<Tornado | null>(null)
-  const [ranFor, setRanFor] = useState<Controls | null>(null)
+  const [ranFor, setRanFor] = useState<{ plan: Controls; infectiousness: InfectiousnessKey } | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const isBaseline = JSON.stringify(plan) === JSON.stringify(DEFAULT_CONTROLS)
   const running = progress !== null
-  const stale = ranFor !== null && JSON.stringify(ranFor) !== JSON.stringify(plan)
+  const stale = ranFor !== null && JSON.stringify(ranFor) !== JSON.stringify({ plan, infectiousness })
 
   const run = () => {
-    const snapshot = plan
+    const snapshot = { plan, infectiousness }
     setProgress(0)
     simClient
-      .tornado(snapshot, seeds, (done, total) => setProgress(done / total))
+      .tornado(snapshot.plan, seeds, (done, total) => setProgress(done / total), snapshot.infectiousness)
       .then((t) => {
         setResult(t)
         setRanFor(snapshot)
@@ -66,7 +75,7 @@ export function Sensitivity({ plan, seeds = SEEDS }: { plan: Controls; seeds?: n
         )}
         {!running && isBaseline && <p className="stale">Change some levers in “Your plan” first: with no plan there is nothing to avert.</p>}
         {!running && !isBaseline && !result && <p className="stale">Takes about 20–30 seconds, in the background.</p>}
-        {!running && stale && <p className="stale">Your plan has changed since this analysis was run.</p>}
+        {!running && stale && <p className="stale">Your plan or the infectiousness setting has changed since this analysis was run.</p>}
       </div>
       {result && <TornadoChart t={result} />}
     </section>

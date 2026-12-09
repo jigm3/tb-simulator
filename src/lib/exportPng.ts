@@ -1,10 +1,15 @@
 import type { BatchSummary } from '../sim/batch.ts'
 import { PARAMS } from '../model/params.ts'
+import { fmt1, headlineStats, negligible, signed } from './framing.ts'
 
 export interface ExportInput {
   summary: BatchSummary
   title: string
   changes: { lever: string; baseline: string; plan: string }[]
+  /** One line on the scenario's infectiousness */
+  scenario?: string
+  /** Quanta per hour used in this comparison (default: the sourced default) */
+  q?: number
 }
 
 const WIDTH = 1600
@@ -28,7 +33,6 @@ function tokens(el: Element) {
 
 const SERIF = "'Source Serif 4', Georgia, serif"
 const SANS = "Inter, system-ui, sans-serif"
-const signed = (v: number) => (v < 0 ? `−${Math.abs(v)}` : `${v}`)
 
 function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lh: number): number {
   const words = text.split(' ')
@@ -68,36 +72,50 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
   let y = wrap(g, title, P, P + 50, WIDTH - 2 * P, 44)
   g.fillStyle = t.text2
   g.font = `400 18px ${SANS}`
-  g.fillText(
-    `${s.runs} simulated runs of each scenario on the same random seeds, 400 students and 40 staff, five years, one student arriving with undiagnosed TB.`,
+  y = wrap(
+    g,
+    `${s.runs} simulated runs of each scenario on the same random seeds, 400 students and 40 staff, five years, one student arriving with undiagnosed TB.${input.scenario ? ` ${input.scenario}` : ''}`,
     P,
     y,
+    WIDTH - 2 * P,
+    26,
   )
-  y += 36
+  y += 14
 
-  // Left column: the result
+  // Headline row: relative change, infections prevented, large-outbreak risk
+  const heads = negligible(s) ? [] : headlineStats(s)
+  const hw = (WIDTH - 2 * P - 2 * 40) / 3
+  heads.forEach((h, i) => {
+    const hx = P + i * (hw + 40)
+    g.fillStyle = t.text
+    g.font = `600 56px ${SANS}`
+    g.fillText(h.value, hx, y + 52)
+    g.font = `600 19px ${SANS}`
+    g.fillText(h.label.charAt(0).toUpperCase() + h.label.slice(1), hx, y + 84)
+    g.fillStyle = t.text2
+    g.font = `400 15px ${SANS}`
+    wrap(g, h.short, hx, y + 108, hw, 21)
+  })
+  if (!heads.length) {
+    g.fillStyle = t.text
+    g.font = `600 44px ${SANS}`
+    g.fillText('Little difference', P, y + 52)
+  }
+  y += heads.length ? 160 : 80
+  g.strokeStyle = t.border
+  g.lineWidth = 1
+  g.beginPath()
+  g.moveTo(P, y)
+  g.lineTo(WIDTH - P, y)
+  g.stroke()
+  y += 34
+
+  // Left column: absolute numbers
   const colW = 380
-  g.fillStyle = t.text2
-  g.font = `500 17px ${SANS}`
-  g.fillText('Cases averted over 5 years', P, y + 20)
-  g.fillStyle = t.text
-  g.font = `600 88px ${SANS}`
-  const m = s.averted.mean
-  g.fillText(Math.abs(m) < 10 ? m.toFixed(1) : String(Math.round(m)), P, y + 112)
-  g.fillStyle = t.text2
-  g.font = `400 17px ${SANS}`
-  let ly = wrap(
-    g,
-    `per outbreak, on average across ${s.runs} paired runs. 90% of runs: ${signed(Math.round(s.averted.p05))} to ${signed(Math.round(s.averted.p95))}.`,
-    P,
-    y + 150,
-    colW,
-    25,
-  )
-  ly += 10
+  let ly = y
   const facts: [string, string][] = [
-    ['TB cases, baseline', `${s.casesBaseline.mean.toFixed(1)} avg · median ${Math.round(s.casesBaseline.p50)}`],
-    ['TB cases, your plan', `${s.casesPlan.mean.toFixed(1)} avg · median ${Math.round(s.casesPlan.p50)}`],
+    ['Cases averted per outbreak', `${fmt1(s.averted.mean)} avg · 90% of runs: ${signed(Math.round(s.averted.p05))} to ${signed(Math.round(s.averted.p95))}`],
+    ['TB cases, baseline → your plan', `${fmt1(s.casesBaseline.mean)} → ${fmt1(s.casesPlan.mean)} avg · medians ${Math.round(s.casesBaseline.p50)} → ${Math.round(s.casesPlan.p50)}`],
     ['TB deaths per outbreak', `${s.deathsBaseline.mean.toFixed(2)} → ${s.deathsPlan.mean.toFixed(2)}`],
   ]
   for (const [k, v] of facts) {
@@ -105,9 +123,9 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
     g.font = `400 15px ${SANS}`
     g.fillText(k, P, ly)
     g.fillStyle = t.text
-    g.font = `600 20px ${SANS}`
-    g.fillText(v, P, ly + 26)
-    ly += 62
+    g.font = `600 19px ${SANS}`
+    g.fillText(v, P, ly + 25)
+    ly += 58
   }
 
   // What changed
@@ -121,21 +139,30 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
     g.fillStyle = t.text2
     g.fillText('Nothing: plan and baseline are identical.', P, ly)
   }
-  for (const c of changes) {
+  // Two lines per lever while they fit above the footer; one line each after that
+  const footerTop = HEIGHT - 130
+  changes.forEach((c, i) => {
+    const roomLeft = footerTop - ly
+    const twoLine = roomLeft >= (changes.length - i) * 44
     g.fillStyle = t.text
     g.font = `500 15px ${SANS}`
-    g.fillText(c.lever, P, ly)
+    g.fillText(twoLine ? c.lever : `${c.lever}:`, P, ly)
     g.fillStyle = t.text2
     g.font = `400 15px ${SANS}`
-    g.fillText(`${c.baseline} → ${c.plan}`, P, ly + 20)
-    ly += 46
-  }
+    if (twoLine) {
+      g.fillText(`${c.baseline} → ${c.plan}`, P, ly + 20)
+      ly += 44
+    } else {
+      g.fillText(`${c.baseline} → ${c.plan}`, P + g.measureText(`${c.lever}: `).width + 4, ly)
+      ly += 24
+    }
+  })
 
   // Chart
   const cx = P + colW + 60
   const cw = WIDTH - P - cx - 90
   const ct = y + 40
-  const ch = 470
+  const ch = Math.max(240, HEIGHT - 160 - ct)
   const days = s.days
   const ds = s.baseline.cum.days
   const top = Math.max(...s.baseline.cum.p95, ...s.plan.cum.p95, 2)
@@ -225,7 +252,7 @@ export function drawComparison(canvas: HTMLCanvasElement, input: ExportInput, th
   const pr = PARAMS
   wrap(
     g,
-    `Key parameters: ${pr.quantaPerHour.value} quanta/h per untreated case (Escombe 2008); 1.6 vs 28 air changes/h, windows shut vs open (Escombe 2007); early progression ${pr.earlyProgressionRate.value}/yr, late reactivation ${pr.lateReactivationRate.value}/yr (Ragonnet 2022); diagnosis delay 88 days (Bello 2019); treatment success 88% (WHO 2025); relapse 3.8% vs 16% after complete vs incomplete treatment (Menzies 2009); screening sensitivity 70.6% symptoms, 84.8% chest X-ray (Cochrane 2022). Room sizes, students per bedroom and window habits are assumptions.`,
+    `Key parameters: ${input.q ?? pr.quantaPerHour.value} quanta/h per untreated case (Escombe 2008); 1.6 vs 28 air changes/h, windows shut vs open (Escombe 2007); early progression ${pr.earlyProgressionRate.value}/yr, late reactivation ${pr.lateReactivationRate.value}/yr (Ragonnet 2022); diagnosis delay 88 days (Bello 2019); treatment success 88% (WHO 2025); relapse 3.8% vs 16% after complete vs incomplete treatment (Menzies 2009); screening sensitivity 70.6% symptoms, 84.8% chest X-ray (Cochrane 2022). Room sizes, students per bedroom and window habits are assumptions.`,
     P,
     fy,
     WIDTH - 2 * P,

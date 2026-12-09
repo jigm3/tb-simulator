@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONTROLS } from '../model/controls.ts'
-import { quantile, runBatch, summarise } from './batch.ts'
+import { scenarioParams } from '../model/scenario.ts'
+import { LARGE_OUTBREAK, quantile, reduction, runBatch, summarise } from './batch.ts'
 
 describe('batch comparison', () => {
   it('computes quantiles', () => {
@@ -16,6 +17,9 @@ describe('batch comparison', () => {
     expect(a.averted.mean).toBe(0)
     expect(a.averted.p05).toBe(0)
     expect(a.averted.p95).toBe(0)
+    expect(a.infectionsAverted.mean).toBe(0)
+    expect(a.casesReduction).toBe(0)
+    expect(a.largePlan).toBe(a.largeBaseline)
     expect(progress[progress.length - 1]).toBe(24)
     // bands are ordered
     a.plan.cum.p05.forEach((lo, i) => {
@@ -30,5 +34,25 @@ describe('batch comparison', () => {
     const s = runBatch(plan, 40, 5 * 365, () => {})
     expect(s.averted.mean).toBeGreaterThan(0)
     expect(s.casesPlan.mean).toBeLessThan(s.casesBaseline.mean)
+    expect(s.casesReduction).toBeGreaterThan(0)
+    expect(s.infectionsAverted.mean).toBeGreaterThan(0)
+    expect(s.infectionsReduction).toBeCloseTo(1 - s.infectionsPlan.mean / s.infectionsBaseline.mean, 10)
+    expect(s.largePlan).toBeLessThanOrEqual(s.largeBaseline)
+    // large-outbreak share matches its definition
+    expect(s.largeBaseline).toBe(s.baseline.cases.filter((c) => c >= LARGE_OUTBREAK).length / s.runs)
+  })
+
+  it('computes relative reductions of the mean', () => {
+    expect(reduction([10, 10], [2, 4])).toBeCloseTo(0.7, 10)
+    expect(reduction([0, 0], [1, 1])).toBe(0)
+    expect(reduction([2, 2], [3, 3])).toBeCloseTo(-0.5, 10)
+  })
+
+  it('a more infectious scenario applies to baseline and plan alike, and gives bigger outbreaks', () => {
+    const typical = runBatch(DEFAULT_CONTROLS, 20, 5 * 365, () => {})
+    const very = runBatch(DEFAULT_CONTROLS, 20, 5 * 365, () => {}, scenarioParams('veryHigh'))
+    expect(very.averted.mean).toBe(0)
+    expect(very.casesBaseline.mean).toBeGreaterThan(typical.casesBaseline.mean)
+    expect(very.infectionsBaseline.mean).toBeGreaterThan(typical.infectionsBaseline.mean)
   })
 })

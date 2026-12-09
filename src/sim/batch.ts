@@ -1,5 +1,9 @@
 import { runAbm, ST } from '../model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
+import type { ParamValues } from '../model/params.ts'
+
+/** A run counts as a large outbreak when at least this many people develop TB, counting the first case. */
+export const LARGE_OUTBREAK = 10
 
 /** Sampling interval (days) for the banded time series. */
 export const BATCH_STEP = 7
@@ -19,6 +23,7 @@ export interface ScenarioStats {
   /** Cases over 5 years, per run (including the case that starts the outbreak) */
   cases: number[]
   deaths: number[]
+  /** New TB infections over 5 years, per run (including reinfections of people already infected before) */
   infections: number[]
 }
 
@@ -41,9 +46,19 @@ export interface BatchSummary {
   casesPlan: Summary
   deathsBaseline: Summary
   deathsPlan: Summary
+  /** Paired by seed: baseline infections − plan infections */
+  infectionsAverted: Summary
+  infectionsBaseline: Summary
+  infectionsPlan: Summary
+  /** 1 − plan mean / baseline mean (0 when the baseline mean is 0). Negative if the plan is worse. */
+  casesReduction: number
+  infectionsReduction: number
   /** Share of runs where TB spread beyond the first case */
   spreadBaseline: number
   spreadPlan: number
+  /** Share of runs with at least LARGE_OUTBREAK cases */
+  largeBaseline: number
+  largePlan: number
   /** Wall-clock milliseconds spent in the worker */
   ms: number
 }
@@ -66,7 +81,7 @@ export function summarise(values: number[]): Summary {
   }
 }
 
-function collect(controls: Controls, seeds: number[], days: number, tick: () => void): ScenarioStats {
+function collect(controls: Controls, params: ParamValues | undefined, seeds: number[], days: number, tick: () => void): ScenarioStats {
   const sampleDays: number[] = []
   for (let d = 0; d <= days; d += BATCH_STEP) sampleDays.push(d)
   if (sampleDays[sampleDays.length - 1] !== days) sampleDays.push(days)
@@ -75,7 +90,7 @@ function collect(controls: Controls, seeds: number[], days: number, tick: () => 
   const deaths: number[] = []
   const infections: number[] = []
   for (const seed of seeds) {
-    const r = runAbm({ seed, controls, days })
+    const r = runAbm({ seed, controls, days, params })
     let c = r.counts[ST.I][0]
     let k = 0
     for (let d = 0; d <= days; d++) {
@@ -101,12 +116,23 @@ function collect(controls: Controls, seeds: number[], days: number, tick: () => 
   return { cum, cases, deaths, infections }
 }
 
-/** Runs `runs` paired seeds of the baseline and the plan. Seeds 1..runs, so results are reproducible. */
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)
+/** Relative reduction of the mean, e.g. 0.62 for “62% fewer”. */
+export function reduction(baseline: number[], plan: number[]): number {
+  const b = mean(baseline)
+  return b > 0 ? 1 - mean(plan) / b : 0
+}
+
+/**
+ * Runs `runs` paired seeds of the baseline and the plan. Seeds 1..runs, so results are reproducible.
+ * `params` (e.g. a more infectious scenario) applies to both, so only the plan differs.
+ */
 export function runBatch(
   plan: Controls,
   runs: number,
   days: number,
   onProgress: (done: number, total: number) => void,
+  params?: ParamValues,
 ): BatchSummary {
   const t0 = performance.now()
   const seeds = Array.from({ length: runs }, (_, i) => i + 1)
@@ -116,10 +142,11 @@ export function runBatch(
     done++
     if (done % 4 === 0 || done === total) onProgress(done, total)
   }
-  const baseline = collect(DEFAULT_CONTROLS, seeds, days, tick)
-  const p = collect(plan, seeds, days, tick)
+  const baseline = collect(DEFAULT_CONTROLS, params, seeds, days, tick)
+  const p = collect(plan, params, seeds, days, tick)
   const averted = baseline.cases.map((c, i) => c - p.cases[i])
-  const spread = (cs: number[]) => cs.filter((c) => c > 1).length / cs.length
+  const infAverted = baseline.infections.map((c, i) => c - p.infections[i])
+  const share = (cs: number[], min: number) => cs.filter((c) => c >= min).length / Math.max(1, cs.length)
   return {
     runs,
     days,
@@ -131,8 +158,15 @@ export function runBatch(
     casesPlan: summarise(p.cases),
     deathsBaseline: summarise(baseline.deaths),
     deathsPlan: summarise(p.deaths),
-    spreadBaseline: spread(baseline.cases),
-    spreadPlan: spread(p.cases),
+    infectionsAverted: summarise(infAverted),
+    infectionsBaseline: summarise(baseline.infections),
+    infectionsPlan: summarise(p.infections),
+    casesReduction: reduction(baseline.cases, p.cases),
+    infectionsReduction: reduction(baseline.infections, p.infections),
+    spreadBaseline: share(baseline.cases, 2),
+    spreadPlan: share(p.cases, 2),
+    largeBaseline: share(baseline.cases, LARGE_OUTBREAK),
+    largePlan: share(p.cases, LARGE_OUTBREAK),
     ms: performance.now() - t0,
   }
 }
