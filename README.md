@@ -40,7 +40,7 @@ npm run docs:params  # regenerate docs/PARAMETERS.md from src/model/params.ts
 
 ## Deploying to GitHub Pages
 
-`.github/workflows/deploy.yml` tests, builds and deploys on every push to `main`. One-time setup: in the repository, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. The build uses relative asset paths (`base: './'` in `vite.config.ts`), so it works at `https://<user>.github.io/tb-simulator/` without changes.
+`.github/workflows/deploy.yml` tests, builds and deploys on every push to `main` or `overnight`. One-time setup: in the repository, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**. To deploy from `overnight`, also allow that branch under **Settings → Environments → github-pages → Deployment branches and tags** (by default only the default branch may deploy). The build uses relative asset paths (`base: './'` in `vite.config.ts`), so it works at `https://<user>.github.io/tb-simulator/` without changes.
 
 ## The model in brief
 

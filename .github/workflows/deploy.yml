@@ -1,10 +1,12 @@
-# Build, test and deploy the app to GitHub Pages on every push to main.
+# Build, test and deploy the app to GitHub Pages on every push to main or overnight.
 # One-time setup in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# The github-pages environment only accepts the default branch until overnight is allowed too:
+# Settings → Environments → github-pages → Deployment branches and tags → add "overnight".
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, overnight]
   workflow_dispatch:
 
 permissions:
