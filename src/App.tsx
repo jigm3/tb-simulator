@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CampusView } from './components/CampusView.tsx'
 import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
+import { Explainer } from './components/Explainer.tsx'
 import { EpiCurve } from './components/EpiCurve.tsx'
 import { Counters, PopulationBar } from './components/LiveStats.tsx'
 import { PlaybackBar } from './components/PlaybackBar.tsx'
@@ -100,6 +101,8 @@ function App() {
       </main>
 
       <Comparison plan={plan} />
+
+      <Explainer />
     </div>
   )
 }

@@ -35,7 +35,7 @@ export interface Param {
   assumption?: boolean
 }
 
-const S = {
+export const SOURCES = {
   escombe2007: {
     source: 'Escombe et al. 2007, PLoS Med 4(2):e68 (natural ventilation, Lima hospitals)',
     url: 'https://doi.org/10.1371/journal.pmed.0040068',
@@ -95,6 +95,7 @@ const S = {
   },
   none: { source: 'ASSUMPTION (no source found)', url: '' },
 } as const
+const S = SOURCES
 
 export const PARAMS = {
   // ---------------------------------------------------------------- transmission
