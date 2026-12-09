@@ -3,13 +3,43 @@ import { isLegal, runAbm, ST, stateOnDay, type StateCode } from './abm.ts'
 import { DEFAULT_CONTROLS } from './controls.ts'
 import { buildOdeRates, IDX, initialState, solveOde } from './ode.ts'
 import { defaultParamValues } from './params.ts'
-import { N_TOTAL } from './setting.ts'
+import { buildTown, FAR_KM, HOODS, N_TOTAL } from './setting.ts'
 
 describe('agent-based model', () => {
-  it('has 400 students and 40 staff', () => {
+  it('has about 600 residents in households, with a third or more far from the clinic', () => {
     const r = runAbm({ seed: 1, days: 10 })
-    expect(r.agents.filter((a) => a.role === 'student')).toHaveLength(400)
-    expect(r.agents.filter((a) => a.role !== 'student')).toHaveLength(40)
+    expect(r.agents).toHaveLength(600)
+    expect(N_TOTAL).toBe(600)
+    const town = buildTown()
+    // every resident belongs to exactly one household
+    const seen = new Set<number>()
+    for (const h of town.households) for (const m of h.members) {
+      expect(seen.has(m)).toBe(false)
+      seen.add(m)
+      expect(r.agents[m].household).toBe(h.id)
+    }
+    expect(seen.size).toBe(600)
+    const far = r.agents.filter((a) => a.far).length / r.agents.length
+    expect(far).toBeGreaterThan(0.3)
+    expect(far).toBeLessThan(0.45)
+    for (const a of r.agents) expect(a.far).toBe(HOODS[a.hood].distanceKm >= FAR_KM)
+    // workplaces, the market and the clinic are all staffed
+    expect(town.workplaceMembers.every((m) => m.length >= 10)).toBe(true)
+    expect(town.traders.length).toBeGreaterThan(10)
+    expect(town.clinicStaff).toHaveLength(6)
+    // farmers only live in the farming hamlets
+    for (const a of r.agents) if (a.role === 'farmer') expect(HOODS[a.hood].rural).toBe(true)
+  })
+
+  it('the town is the same in every run; cost burden follows the sourced share', () => {
+    const a = runAbm({ seed: 1, days: 1 })
+    const b = runAbm({ seed: 99, days: 1 })
+    expect(a.agents.map((x) => x.household)).toEqual(b.agents.map((x) => x.household))
+    const share = (r: typeof a) => r.agents.filter((x) => x.costBurden).length / r.agents.length
+    expect(share(a)).toBeGreaterThan(0.38)
+    expect(share(a)).toBeLessThan(0.62)
+    const none = runAbm({ seed: 1, days: 1, params: { ...defaultParamValues(), catastrophicCostShare: 0 } })
+    expect(share(none)).toBe(0)
   })
 
   it('the same seed gives an identical run', () => {
@@ -24,7 +54,7 @@ describe('agent-based model', () => {
     expect(JSON.stringify(other.events)).not.toBe(JSON.stringify(a.events))
   })
 
-  it('daily counts always add up to the whole school', () => {
+  it('daily counts always add up to the whole town', () => {
     const r = runAbm({ seed: 7 })
     for (let d = 0; d <= r.days; d++) {
       let sum = 0
@@ -127,7 +157,7 @@ describe('agent-based model', () => {
     })
   })
 
-  it('isolates diagnosed students in the clinic, so only clinic staff can be infected there', () => {
+  it('only clinic staff are infected at the clinic, and people early on treatment infect only at home', () => {
     const params = { ...defaultParamValues(), quantaPerHour: 6 }
     for (let seed = 1; seed <= 10; seed++) {
       const r = runAbm({ seed, params })
@@ -135,6 +165,8 @@ describe('agent-based model', () => {
       r.events.forEach((evs, id) => {
         for (const e of evs) if (e.room === clinic) expect(r.agents[id].role).toBe('clinic')
       })
+      // infections at a workplace or the market only come from people who are out and about
+      for (const evs of r.events) for (const e of evs) if (e.room !== undefined) expect(r.rooms[e.room].kind).not.toBe('mixed')
     }
   })
 })

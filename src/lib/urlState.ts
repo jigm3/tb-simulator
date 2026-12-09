@@ -4,7 +4,7 @@ import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS, isInfectiousnessKey } f
 /**
  * Shareable scenarios: the plan (and the live run's seed) live in the URL query string.
  * Only values that differ from the baseline are written, with short keys, e.g.
- * `?screen=cxr&every=90&tpt=80,82&inf=high&seed=7`. Anything malformed or out of range is ignored
+ * `?screen=cxr&every=90&tpt=80,82&cash=1&inf=high&seed=7`. Anything malformed or out of range is ignored
  * or clamped, so a hand-edited link can never put the model outside its slider bounds.
  */
 
@@ -39,7 +39,8 @@ export function encodeScenario(
   if (c.tptEnabled) q.set('tpt', `${pct(c.tptCoverage)},${pct(c.tptCompletion)}`)
   if (c.adherence !== d.adherence) q.set('finish', pct(c.adherence))
   if (c.nightWindowsOpenShare !== d.nightWindowsOpenShare) q.set('windows', pct(c.nightWindowsOpenShare))
-  if (c.studentsPerBedroom !== d.studentsPerBedroom) q.set('bed', String(Math.round(c.studentsPerBedroom)))
+  if (c.cashSupport) q.set('cash', '1')
+  if (c.outreach) q.set('outreach', '1')
   if (infectiousness !== DEFAULT_INFECTIOUSNESS) q.set('inf', infectiousness)
   if (seed !== null && seed !== defaultSeed) q.set('seed', String(seed))
   const s = q.toString()
@@ -70,8 +71,8 @@ export function decodeScenario(search: string): UrlScenario {
   if (finish !== null) c.adherence = clamp(finish / 100, B.adherence)
   const windows = num(q.get('windows'))
   if (windows !== null) c.nightWindowsOpenShare = clamp(windows / 100, B.nightWindowsOpenShare)
-  const bed = num(q.get('bed'))
-  if (bed !== null) c.studentsPerBedroom = Math.round(clamp(bed, B.studentsPerBedroom))
+  c.cashSupport = q.get('cash') === '1'
+  c.outreach = q.get('outreach') === '1'
   const seedRaw = num(q.get('seed'))
   const seed = seedRaw !== null && Number.isInteger(seedRaw) && seedRaw > 0 && seedRaw < 2 ** 31 ? seedRaw : null
   const inf = q.get('inf')

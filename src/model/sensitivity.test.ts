@@ -8,7 +8,7 @@ describe('sensitivity analysis', () => {
   it('screens out parameters that the plan overrides or that have no effect', () => {
     const keys = screenParameters(plan, 40)
     expect(keys).not.toContain('diagnosisDelayDays') // set by the plan's lever
-    expect(keys).not.toContain('studentsPerBedroom')
+    expect(keys).not.toContain('outreachShare') // outreach is off in this plan, so it has no effect
     expect(keys).toContain('quantaPerHour')
   }, 30_000)
 

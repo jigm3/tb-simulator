@@ -61,6 +61,18 @@ The audience is a curious non-expert, such as a med school interviewer, plus any
 - [x] Export a scenario comparison as a PNG with title, parameters and source line
 - [x] Guided "tour" that walks through 3 preset scenarios with annotations
 
+## Follow-up goal: town setting, fact-check, quality and style pitches
+
+The boarding school was replaced by an invented small town (Part A). Tasks 3, 5 and 7 above describe the original school build; the town supersedes them (see DECISIONS.md, "Part A").
+
+- [x] **A. Town setting.** About 600 adults in households, five workplaces, a market and one clinic, with two farming hamlets far from the clinic. Distance and cost effects on diagnosis delay and treatment completion, each sourced or marked ASSUMPTION. Campus view replaced by a town map; explainer, tests and screenshots updated.
+- [ ] **B1. Fact-check.** Open every source in docs/PARAMETERS.md and docs/SOURCES.md, check every number and claim in the app, fix or remove mismatches, log each check in docs/FACT-CHECK.md.
+- [ ] **B2. Coverage.** At least 85% line coverage on model code, with meaningful tests; report it.
+- [ ] **B3. Accessibility audit.** axe-core through Playwright on every page; fix every serious or critical issue.
+- [ ] **B4. Style pitches.** 7 distinct themes on shared tokens, selectable with `?style=<name>`, a /styles gallery, docs/STYLE-PITCHES.md with screenshots, 2 critique rounds per style and a ranked recommendation.
+- [ ] **B5. Default style.** 2 more critique-and-fix rounds.
+- [ ] **B6. MORNING.md.** What changed and how to view each style.
+
 ## MORNING.md format
 
 ```

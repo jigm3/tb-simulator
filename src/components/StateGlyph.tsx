@@ -12,7 +12,7 @@ const VAR: Record<number, string> = {
 
 export const stateColor = (s: StateCode) => VAR[s]
 
-/** The same shape cues as the campus dots, so colour is never the only signal. */
+/** The same shape cues as the map's dots, so colour is never the only signal. */
 export function StateGlyph({ state, size = 12 }: { state: StateCode; size?: number }) {
   const c = VAR[state]
   const h = size / 2

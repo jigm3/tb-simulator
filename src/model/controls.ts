@@ -2,7 +2,7 @@ import { PARAMS } from './params.ts'
 
 /** The levers a user can pull. Both the ODE and the agent-based model read these. */
 export interface Controls {
-  /** Periodic screening campaign of the whole school. */
+  /** Periodic door-to-door screening campaign of the whole town. */
   screeningEnabled: boolean
   screeningIntervalDays: number
   screeningMethod: 'symptom' | 'cxr'
@@ -12,14 +12,22 @@ export interface Controls {
   tptCoverage: number
   /** Share of starters who complete it. */
   tptCompletion: number
-  /** Share of people on TB treatment who complete it (the rest die or stop early). */
+  /**
+   * Share of people on TB treatment who complete it (the rest die or stop early), averaged
+   * over the town. Households far from the clinic or facing catastrophic costs finish less often.
+   */
   adherence: number
-  /** Share of nights the dorm windows are open. */
+  /** Share of nights home windows are open. */
   nightWindowsOpenShare: number
-  /** Students per dorm bedroom. */
-  studentsPerBedroom: number
-  /** Days from becoming infectious to diagnosis through ordinary care-seeking. */
+  /**
+   * Mean days from becoming infectious to diagnosis through ordinary care-seeking, averaged
+   * over the town. Households far from the clinic or facing catastrophic costs wait longer.
+   */
   diagnosisDelayDays: number
+  /** Cash support for everyone on TB treatment. */
+  cashSupport: boolean
+  /** Community health workers visit the hamlets 10 km or more from the clinic. */
+  outreach: boolean
 }
 
 export const DEFAULT_CONTROLS: Controls = {
@@ -31,8 +39,9 @@ export const DEFAULT_CONTROLS: Controls = {
   tptCompletion: PARAMS.tptCompletion.value,
   adherence: PARAMS.treatmentSuccess.value,
   nightWindowsOpenShare: PARAMS.nightWindowsOpenShare.value,
-  studentsPerBedroom: PARAMS.studentsPerBedroom.value,
   diagnosisDelayDays: PARAMS.diagnosisDelayDays.value,
+  cashSupport: false,
+  outreach: false,
 }
 
 /** Bounds used by the UI sliders and by input validation. */
@@ -42,7 +51,6 @@ export const CONTROL_BOUNDS = {
   tptCompletion: [0.3, 1],
   adherence: [0.5, 0.97],
   nightWindowsOpenShare: [0, 1],
-  studentsPerBedroom: [2, 12],
   diagnosisDelayDays: [14, 180],
 } as const
 

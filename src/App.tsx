@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CampusView } from './components/CampusView.tsx'
+import { TownView } from './components/TownView.tsx'
 import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
 import { InfectiousnessPicker } from './components/InfectiousnessPicker.tsx'
@@ -67,6 +67,7 @@ function App() {
     pb.setPlaying(!reducedMotion)
   }
   const totalPlan = runs ? casesSoFar(runs.plan, DAYS) : 0
+  const startCases = runs ? casesSoFar(runs.plan, 0) : 0
   const totalBase = runs ? casesSoFar(runs.baseline, DAYS) : 0
   const tourStop = tourStep === null ? null : TOUR[tourStep]
   const tourReady =
@@ -84,7 +85,7 @@ function App() {
       <header className="site-header">
         <div className="brand">
           <h1>Breathing Room</h1>
-          <p className="tagline">How tuberculosis moves through a boarding school, and what slows it down.</p>
+          <p className="tagline">How tuberculosis moves through a small town, and what slows it down.</p>
         </div>
         <div className="header-actions">
           <button type="button" className="tour-launch" onClick={() => goTour(0)}>
@@ -95,17 +96,16 @@ function App() {
       </header>
 
       <main className="main-grid">
-        <section className="stage" aria-label="Campus simulation">
+        <section className="stage" aria-label="Town simulation">
           {runs ? (
-            <CampusView
+            <TownView
               result={runs.plan}
               clock={pb.clock}
               day={day}
-              studentsPerBedroom={runs.controls.studentsPerBedroom}
               reducedMotion={reducedMotion}
             />
           ) : (
-            <div className="stage-placeholder">Preparing the school…</div>
+            <div className="stage-placeholder">Preparing the town…</div>
           )}
           <PlaybackBar
             playing={pb.playing}
@@ -120,12 +120,11 @@ function App() {
           />
           <div className="stage-foot">
             <p>
-              One simulated run (number {seed}) of 400 students and 40 staff. Each run plays out differently, and most single introductions of TB
-              fizzle out.{' '}
+              One simulated run (number {seed}) of an invented town of 600 adults. Each run plays out differently.{' '}
               {runs &&
-                (totalPlan <= 1
-                  ? 'In this run no one else develops TB.'
-                  : `In this run, ${totalPlan} people develop TB over five years, counting the first.`)}
+                (totalPlan <= startCases
+                  ? `In this run no one beyond the ${startCases === 1 ? 'person' : `${startCases} people`} ill at the start develops TB.`
+                  : `In this run, ${totalPlan} people have TB over five years, ${startCases} of them from the start.`)}
             </p>
             <button type="button" className="text-button" onClick={() => setSeed((s) => (s % 9973) + 1)}>
               Try another run

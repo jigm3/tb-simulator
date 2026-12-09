@@ -1,4 +1,7 @@
-import { PARAMS, type Param, type ParamCategory, type ParamKey, wellsRiley } from './params.ts'
+import { defaultParamValues, PARAMS, type Param, type ParamCategory, type ParamKey, wellsRiley } from './params.ts'
+import { delayRatioFromOR, householdAccess, townAccess } from './access.ts'
+import { DEFAULT_CONTROLS } from './controls.ts'
+import { buildTown } from './setting.ts'
 
 /** Per-hour infection probability for one susceptible sharing air with one untreated case. */
 export function perHourRisk(volume: number, ach: number): number {
@@ -20,6 +23,7 @@ const ORDER: ParamCategory[] = [
   'natural history',
   'diagnosis & treatment',
   'prevention & screening',
+  'access to care',
   'setting',
 ]
 
@@ -70,11 +74,10 @@ export function buildParametersMarkdown(): string {
   lines.push('| Setting | Volume (m³) | Windows closed | Windows open | Mechanical (12 ACH) |')
   lines.push('|---|---|---|---|---|')
   const rooms: [string, number][] = [
-    ['Dorm bedroom', P.bedroomVolume.value],
-    ['Dorm common room', P.commonRoomVolume.value],
-    ['Classroom', P.classroomVolume.value],
-    ['Dining hall', P.diningVolume.value],
-    ['Clinic isolation room', P.clinicVolume.value],
+    ['Home', P.homeVolume.value],
+    ['Workplace of 30', P.workplaceVolumePerPerson.value * 30],
+    ['Covered market', P.marketVolume.value],
+    ['Clinic consulting room', P.clinicVolume.value],
   ]
   for (const [name, v] of rooms) {
     lines.push(
@@ -83,10 +86,10 @@ export function buildParametersMarkdown(): string {
   }
   lines.push('')
   lines.push(
-    'A night (9 h) in a closed dorm bedroom with an untreated roommate therefore carries a risk of about ' +
-      pct(wellsRiley(P.quantaPerHour.value, P.breathingRate.value, 9, P.bedroomVolume.value, closed)) +
+    'A night (9 h) in a closed-up home with an untreated family member therefore carries a risk of about ' +
+      pct(wellsRiley(P.quantaPerHour.value, P.breathingRate.value, 9, P.homeVolume.value, closed)) +
       '; with the windows open it is about ' +
-      pct(wellsRiley(P.quantaPerHour.value, P.breathingRate.value, 9, P.bedroomVolume.value, open)) +
+      pct(wellsRiley(P.quantaPerHour.value, P.breathingRate.value, 9, P.homeVolume.value, open)) +
       '. Infectiousness varies a lot between people (`infectiousnessShape`), so these are averages.',
   )
 
@@ -112,7 +115,7 @@ export function buildParametersMarkdown(): string {
     '- **Self-cure and untreated mortality:** Tiemersma 2011 implies 0.1/yr and 0.23/yr; Ragonnet 2022 uses 0.18–0.29/yr and 0.34–0.45/yr for smear-positive TB (a shorter, more lethal course). The model uses Tiemersma and puts Ragonnet at the top of the range.',
   )
   lines.push(
-    '- **Latency by age:** Ragonnet 2017 (via Ragonnet 2022) gives much faster stabilisation and early progression for ages 0–14 than for 15+. The school is modelled with the 15+ values (see DECISIONS.md).',
+    '- **Latency by age:** Ragonnet 2017 (via Ragonnet 2022) gives much faster stabilisation and early progression for ages 0–14 than for 15+. The town models residents aged 15 and over only, with the 15+ values (see DECISIONS.md).',
   )
   lines.push(
     '- **Infectiousness (quanta/h):** Riley’s ward average 1.25, Escombe’s HIV-positive ward 8.2 (6× higher), an office outbreak 13, and single outliers above 200. The default is the conservative Riley average.',
@@ -122,6 +125,47 @@ export function buildParametersMarkdown(): string {
   )
   lines.push(
     '- **Treatment success:** 81% (2016) → 88% (2023) in WHO 2025; WHO 2026 reports 90%.',
+  )
+  lines.push(
+    '- **Distance and dropping out of treatment:** Watumo 2022 (southern Ethiopia) found 6 times the hazard at ≥ 10 km; a Kampala cohort (Kim et al. 2020, not used) found people living 2 km or more away were *less* likely to be lost to follow-up but more likely to die. The model uses Watumo, with its wide confidence interval as the range.',
+  )
+  lines.push(
+    '- **Catastrophic costs:** WHO reports about 50% of TB-affected households worldwide; Wingfield 2014 found 39% in Lima. The model uses 50% with 39% as the low end.',
+  )
+  lines.push('')
+  lines.push('## How the access effects are applied')
+  lines.push('')
+  lines.push(
+    '- **Delay.** Studies report the odds of a longer-than-median delay. Assuming exponentially distributed delays, an odds ratio OR becomes a ratio of mean delays ln 2 / −ln(OR/(1+OR)): distance OR 1.39 → ×' +
+      fmt(delayRatioFromOR(P.distanceDelayOR.value)) +
+      ', low income OR 1.23 → ×' +
+      fmt(delayRatioFromOR(P.costDelayOR.value)) +
+      '.',
+  )
+  lines.push(
+    '- **Stopping treatment early.** Distance acts as a hazard ratio on the share who stop: P = 1 − (1 − P₀)^HR. Catastrophic costs and cash support multiply or divide the odds.',
+  )
+  lines.push(
+    '- **Calibration.** The diagnosis delay and adherence levers are town averages (Bello 2019 pooled a mean over all patients; WHO treatment success is an average over all patients). The model finds the values for a household near the clinic without catastrophic costs so that the town averages match the levers, then applies the ratios above. Cash support and outreach then change the averages.',
+  )
+  const town = townAccess(defaultParamValues(), DEFAULT_CONTROLS, buildTown().households)
+  const ex = (far: boolean, cost: boolean) => householdAccess(defaultParamValues(), DEFAULT_CONTROLS, { far, costBurden: cost }, town.reference)
+  lines.push('')
+  lines.push('| Household (baseline levers) | Mean delay to diagnosis | Finish treatment | Stop early | Die on treatment |')
+  lines.push('|---|---|---|---|---|')
+  for (const [name, far, cost] of [
+    ['Near the clinic, costs manageable', false, false],
+    ['Near the clinic, catastrophic costs', false, true],
+    ['10 km or more away, costs manageable', true, false],
+    ['10 km or more away, catastrophic costs', true, true],
+  ] as const) {
+    const a = ex(far, cost)
+    lines.push(`| ${name} | ${Math.round(a.delayDays)} days | ${pct(a.complete)} | ${pct(a.incomplete)} | ${pct(a.death)} |`)
+  }
+  lines.push(`| **Town average** | ${Math.round(town.meanDelay)} days | ${pct(town.complete)} | ${pct(town.incomplete)} | ${pct(town.death)} |`)
+  lines.push('')
+  lines.push(
+    'For comparison, Watumo 2022 observed 2.4% lost to follow-up below 10 km and 20.5% at 10 km or more.',
   )
   lines.push('')
   return lines.join('\n')

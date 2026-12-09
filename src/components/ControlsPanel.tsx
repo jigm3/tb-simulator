@@ -1,6 +1,8 @@
 import { CONTROL_BOUNDS, type Controls, DEFAULT_CONTROLS, treatmentOutcomeShares } from '../model/controls.ts'
-import { PARAMS } from '../model/params.ts'
-import { useState } from 'react'
+import { accessByDistance } from '../model/access.ts'
+import { defaultParamValues, PARAMS } from '../model/params.ts'
+import { buildTown, FAR_KM } from '../model/setting.ts'
+import { useMemo, useState } from 'react'
 import { Segmented, Slider, Toggle } from './ui.tsx'
 import './ControlsPanel.css'
 
@@ -11,6 +13,7 @@ interface Props {
 
 const pct = (v: number) => `${Math.round(v * 100)}%`
 const days = (v: number) => `${Math.round(v)} days`
+const pctOne = (v: number) => `${v < 0.1 ? (v * 100).toFixed(1) : Math.round(v * 100)}%`
 
 export function ControlsPanel({ controls: c, onChange }: Props) {
   const set = <K extends keyof Controls>(k: K, v: Controls[K]) => onChange({ ...c, [k]: v })
@@ -18,6 +21,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
   const outcome = treatmentOutcomeShares(c.adherence)
   const changed = JSON.stringify(c) !== JSON.stringify(DEFAULT_CONTROLS)
   const B = CONTROL_BOUNDS
+  const access = useMemo(() => accessByDistance(defaultParamValues(), c, buildTown().households), [c])
 
   return (
     <section className="controls-panel" aria-labelledby="controls-title">
@@ -40,13 +44,13 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           {...range(B.diagnosisDelayDays, 1)}
           format={days}
           onChange={(v) => set('diagnosisDelayDays', v)}
-          hint="Average time from becoming infectious to starting treatment. A review of studies found a mean of 88 days."
+          hint="Town average, from becoming infectious to starting treatment. A review of studies found a mean of 88 days. People far from the clinic or facing high costs wait longer."
         />
         <Toggle
           label="Screening campaigns"
           checked={c.screeningEnabled}
           onChange={(v) => set('screeningEnabled', v)}
-          description="Check everyone at school at regular intervals."
+          description="Door-to-door checks of everyone in town, the far hamlets included, at regular intervals."
         />
         <Slider
           label="Every"
@@ -77,7 +81,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           label="Preventive treatment for contacts"
           checked={c.tptEnabled}
           onChange={(v) => set('tptEnabled', v)}
-          description="When someone is diagnosed, offer their roommates and classmates a short course of preventive medicine."
+          description="When someone is diagnosed, offer the people they live and work with a short course of preventive medicine."
         />
         <Slider
           label="Contacts who start it"
@@ -108,12 +112,56 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           {...range(B.adherence, 0.01)}
           format={pct}
           onChange={(v) => set('adherence', v)}
-          hint={`Stopping early raises relapse risk from ${pct(PARAMS.relapseAfterCompletion.value)} to about ${pct(PARAMS.relapseAfterIncomplete.value)}. Here, ${pct(outcome.incomplete)} stop early and ${pct(outcome.death)} die during treatment.`}
+          hint={`Town average. Stopping early raises relapse risk from ${pct(PARAMS.relapseAfterCompletion.value)} to about ${pct(PARAMS.relapseAfterIncomplete.value)}. Across town, ${pct(outcome.incomplete)} stop early and ${pct(outcome.death)} die during treatment.`}
         />
       </fieldset>
 
       <fieldset className="group">
-        <legend>Air and space in the dorms</legend>
+        <legend>Reach and cost of care</legend>
+        <Toggle
+          label="Cash support during treatment"
+          checked={c.cashSupport}
+          onChange={(v) => set('cashSupport', v)}
+          description="Regular cash payments to everyone on TB treatment. In a review of trials, cash raised the odds of treatment success by about 1.8 times (Richterman 2018)."
+        />
+        <Toggle
+          label="Outreach to the far hamlets"
+          checked={c.outreach}
+          onChange={(v) => set('outreach', v)}
+          assumption
+          description={`Community health workers visit households ${FAR_KM} km or more from the clinic. Assumed to remove half of the extra delay and drop-out that distance causes; no study measured this directly.`}
+        />
+        <table className="access-table">
+          <caption>With this plan, for someone with TB</caption>
+          <thead>
+            <tr>
+              <th scope="col">Lives</th>
+              <th scope="col">Waits for diagnosis</th>
+              <th scope="col">Stops treatment early</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Under {FAR_KM} km from the clinic</th>
+              <td>{Math.round(access.near.delayDays)} days</td>
+              <td>{pctOne(access.near.incomplete)}</td>
+            </tr>
+            <tr>
+              <th scope="row">{FAR_KM} km or more away</th>
+              <td>{Math.round(access.far.delayDays)} days</td>
+              <td>{pctOne(access.far.incomplete)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="control-hint">
+          Averages over households with and without catastrophic costs. Distance and cost effects come from studies in Asia, Ethiopia and Peru
+          (Cai 2015, Watumo 2022, Wingfield 2014). These levers change who finishes treatment more than how many people fall ill: over five years,
+          only a few people in a town this size are on treatment.
+        </p>
+      </fieldset>
+
+      <fieldset className="group">
+        <legend>Fresh air at home</legend>
         <Slider
           label="Nights with windows open"
           value={c.nightWindowsOpenShare}
@@ -122,17 +170,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           format={pct}
           assumption
           onChange={(v) => set('nightWindowsOpenShare', v)}
-          hint="Open windows gave about 28 air changes an hour in a study of naturally ventilated rooms, against 1.6 with them shut. Room sizes are illustrative."
-        />
-        <Slider
-          label="Students per bedroom"
-          value={c.studentsPerBedroom}
-          baseline={DEFAULT_CONTROLS.studentsPerBedroom}
-          {...range(B.studentsPerBedroom, 1)}
-          format={(v) => `${v}`}
-          assumption
-          onChange={(v) => set('studentsPerBedroom', v)}
-          hint="More students sharing the same air means more people exposed when one becomes sick."
+          hint="Households share the same air all night. Open windows gave about 28 air changes an hour in a study of naturally ventilated rooms, against 1.6 with them shut. Home sizes are illustrative."
         />
       </fieldset>
     </section>

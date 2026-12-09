@@ -14,7 +14,7 @@ export const LIFE_HOURS_PER_SEC = 4
 export interface Clock {
   /** Epidemic day (fractional) */
   day: number
-  /** Time of day shown on campus, hours 0–24 */
+  /** Time of day shown on the map, hours 0–24 */
   hour: number
 }
 
@@ -34,7 +34,7 @@ export function usePrefersReducedMotion(): boolean {
 
 /**
  * Playback clock. The epidemic clock (`day`) advances at the chosen speed. The
- * campus clock (`hour`) follows it at 1 day/s; at faster speeds it runs at a calm
+ * map clock (`hour`) follows it at 1 day/s; at faster speeds it runs at a calm
  * fixed pace so movement stays smooth instead of frantic. The clock lives in a
  * ref (read by the canvas every frame); React state is updated at about 12 Hz.
  */

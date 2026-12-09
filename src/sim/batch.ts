@@ -2,7 +2,7 @@ import { runAbm, ST } from '../model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from '../model/controls.ts'
 import type { ParamValues } from '../model/params.ts'
 
-/** A run counts as a large outbreak when at least this many people develop TB, counting the first case. */
+/** A run counts as a large outbreak when at least this many people have TB, counting those ill at the start. */
 export const LARGE_OUTBREAK = 10
 
 /** Sampling interval (days) for the banded time series. */
@@ -18,10 +18,12 @@ export interface Band {
 }
 
 export interface ScenarioStats {
-  /** Cumulative active TB cases over time (including the case that starts the outbreak) */
+  /** Cumulative active TB cases over time (including those ill at the start) */
   cum: Band
-  /** Cases over 5 years, per run (including the case that starts the outbreak) */
+  /** Cases over 5 years, per run (including those ill at the start) */
   cases: number[]
+  /** People who developed TB during the run (not counting those ill at the start), per run */
+  fresh: number[]
   deaths: number[]
   /** New TB infections over 5 years, per run (including reinfections of people already infected before) */
   infections: number[]
@@ -53,7 +55,7 @@ export interface BatchSummary {
   /** 1 − plan mean / baseline mean (0 when the baseline mean is 0). Negative if the plan is worse. */
   casesReduction: number
   infectionsReduction: number
-  /** Share of runs where TB spread beyond the first case */
+  /** Share of runs where someone new developed TB (beyond those ill at the start) */
   spreadBaseline: number
   spreadPlan: number
   /** Share of runs with at least LARGE_OUTBREAK cases */
@@ -89,6 +91,7 @@ function collect(controls: Controls, params: ParamValues | undefined, seeds: num
   const cases: number[] = []
   const deaths: number[] = []
   const infections: number[] = []
+  const fresh: number[] = []
   for (const seed of seeds) {
     const r = runAbm({ seed, controls, days, params })
     let c = r.counts[ST.I][0]
@@ -101,6 +104,7 @@ function collect(controls: Controls, params: ParamValues | undefined, seeds: num
       }
     }
     cases.push(r.counts[ST.I][0] + r.totals.active)
+    fresh.push(r.totals.active)
     deaths.push(r.totals.deaths)
     infections.push(r.totals.infections)
     tick()
@@ -113,7 +117,7 @@ function collect(controls: Controls, params: ParamValues | undefined, seeds: num
     cum.p95.push(s.p95)
     cum.mean.push(s.mean)
   }
-  return { cum, cases, deaths, infections }
+  return { cum, cases, deaths, infections, fresh }
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)
@@ -163,8 +167,8 @@ export function runBatch(
     infectionsPlan: summarise(p.infections),
     casesReduction: reduction(baseline.cases, p.cases),
     infectionsReduction: reduction(baseline.infections, p.infections),
-    spreadBaseline: share(baseline.cases, 2),
-    spreadPlan: share(p.cases, 2),
+    spreadBaseline: share(baseline.fresh, 1),
+    spreadPlan: share(p.fresh, 1),
     largeBaseline: share(baseline.cases, LARGE_OUTBREAK),
     largePlan: share(p.cases, LARGE_OUTBREAK),
     ms: performance.now() - t0,

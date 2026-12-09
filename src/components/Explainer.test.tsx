@@ -4,12 +4,12 @@ import { ASSUMPTION_KEYS, PARAMS } from '../model/params.ts'
 import { Explainer } from './Explainer.tsx'
 
 describe('Explainer', () => {
-  it('has six sections, a limitations box and numbered sources', () => {
+  it('has seven sections, a limitations box and numbered sources', () => {
     render(<Explainer />)
     const sections = screen.getAllByRole('article')
-    expect(sections).toHaveLength(6)
+    expect(sections).toHaveLength(7)
     const limits = screen.getByRole('note')
-    for (const t of ['Illustrative setting.', 'Not calibrated to any real school.', 'Not a forecast.', 'Not medical advice.']) {
+    for (const t of ['Illustrative setting.', 'Not calibrated to any real town.', 'Not a forecast.', 'Not medical advice.']) {
       expect(within(limits).getByText(t)).toBeInTheDocument()
     }
     // every citation number points at an existing source entry
@@ -17,7 +17,7 @@ describe('Explainer', () => {
     expect(cites.length).toBeGreaterThan(15)
     cites.forEach((a) => expect(document.querySelector(a.getAttribute('href')!)).not.toBeNull())
     // every section that states facts cites at least one source
-    sections.slice(0, 5).forEach((s) => expect(s.querySelectorAll('sup.cite').length).toBeGreaterThan(0))
+    sections.slice(0, 6).forEach((s) => expect(s.querySelectorAll('sup.cite').length).toBeGreaterThan(0))
   })
 
   it('lists every parameter and badges every assumption', () => {

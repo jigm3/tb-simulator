@@ -116,7 +116,7 @@
   background: var(--surface);
 }
 
-/* Keep the campus in view while the plan's controls scroll past it */
+/* Keep the town map in view while the plan's controls scroll past it */
 @media (min-width: 981px) and (min-height: 760px) {
   .stage {
     position: sticky;

@@ -14,6 +14,7 @@ export type ParamCategory =
   | 'natural history'
   | 'diagnosis & treatment'
   | 'prevention & screening'
+  | 'access to care'
   | 'setting'
 
 export interface Param {
@@ -93,6 +94,26 @@ export const SOURCES = {
     source: 'Behr, Edelstein & Ramakrishnan 2018, BMJ 362:k2738 (revisiting the timetable of TB)',
     url: 'https://doi.org/10.1136/bmj.k2738',
   },
+  cai2015: {
+    source: 'Cai et al. 2015, PLoS One 10(3):e0120088 (factors in TB patient and provider delay in Asia, meta-analysis)',
+    url: 'https://doi.org/10.1371/journal.pone.0120088',
+  },
+  watumo2022: {
+    source: 'Watumo et al. 2022, BMC Public Health 22:976 (predictors of loss to follow-up, southern Ethiopia)',
+    url: 'https://doi.org/10.1186/s12889-022-13390-8',
+  },
+  wingfield2014: {
+    source: 'Wingfield et al. 2014, PLoS Med 11(7):e1001675 (catastrophic costs and adverse TB outcome, Peru)',
+    url: 'https://doi.org/10.1371/journal.pmed.1001675',
+  },
+  richterman2018: {
+    source: 'Richterman et al. 2018, Bull World Health Organ 96:471 (cash interventions and TB outcomes, meta-analysis)',
+    url: 'https://doi.org/10.2471/BLT.18.208959',
+  },
+  law2020: {
+    source: 'Law, Floyd et al. 2020, Trop Med Int Health 25(11):1308–1327 (national TB prevalence surveys in Africa, 2008–2016)',
+    url: 'https://doi.org/10.1111/tmi.13485',
+  },
   none: { source: 'ASSUMPTION (no source found)', url: '' },
 } as const
 const S = SOURCES
@@ -134,7 +155,7 @@ export const PARAMS = {
     range: [6, 12],
     category: 'transmission',
     ...S.escombe2007,
-    note: 'Guidelines recommend 6–12 ACH for TB control in high-risk health-care settings (cited in Escombe 2007). Used for the clinic isolation room.',
+    note: 'Guidelines recommend 6–12 ACH for TB control in high-risk health-care settings (cited in Escombe 2007). Used for the clinic consulting room.',
   },
   achWindowsOpen: {
     label: 'Air changes per hour, windows and doors fully open',
@@ -184,7 +205,7 @@ export const PARAMS = {
     range: [2, 4.4],
     category: 'natural history',
     ...S.ragonnetRMI,
-    note: 'κ = 2/yr for age 15+ (4.4/yr for ages 0–14). Students are treated as 15+; see DECISIONS.md. Mean early-latent stay ≈ 1/(κ+ε) ≈ 0.48 yr.',
+    note: 'κ = 2/yr for age 15+ (4.4/yr for ages 0–14). The town models adults 15+ only; see DECISIONS.md. Mean early-latent stay ≈ 1/(κ+ε) ≈ 0.48 yr.',
   },
   earlyProgressionRate: {
     label: 'Rate of rapid progression from early latency to active TB (age 15+)',
@@ -230,7 +251,17 @@ export const PARAMS = {
     range: [0.1, 0.4],
     category: 'natural history',
     ...S.whoFact,
-    note: '“About a quarter of the global population is estimated to have been infected with TB bacteria.” School populations vary; the range is an ASSUMPTION. All start in late latency.',
+    note: '“About a quarter of the global population is estimated to have been infected with TB bacteria.” Settings vary; the range is an ASSUMPTION. All start in late latency.',
+  },
+
+  initialActivePrevalence: {
+    label: 'Share of adults with undiagnosed infectious TB at day 0',
+    value: 0.004,
+    unit: 'proportion',
+    range: [0.00119, 0.00638],
+    category: 'natural history',
+    ...S.law2020,
+    note: 'Prevalence of bacteriologically confirmed pulmonary TB in people aged 15 and over “varied from 119 (95% CI 79–160) per 100 000 population in Rwanda and 638 (95% CI 502–774) per 100 000 population in Zambia” across 12 national surveys. 400 per 100 000 is near the middle of that range (the paper gives no pooled value). In 600 adults that is about 2–3 people who already have infectious TB when the run starts, drawn at random; every run starts with at least one.',
   },
 
   // ------------------------------------------------------- diagnosis & treatment
@@ -345,59 +376,114 @@ export const PARAMS = {
     ...S.sterling2011,
     note: 'Completion 82.1% with 3 months of weekly rifapentine + isoniazid vs 69.0% with 9 months of isoniazid.',
   },
-  // ------------------------------------------------- illustrative setting (school)
-  bedroomVolume: {
-    label: 'Dorm bedroom air volume',
-    value: 90,
-    unit: 'm³',
-    range: [60, 120],
-    category: 'setting',
+  // ---------------------------------------------------------- access to care
+  distanceDelayOR: {
+    label: 'Odds of a longer-than-median patient delay when the clinic is far',
+    value: 1.39,
+    unit: 'odds ratio',
+    range: [1.08, 1.78],
+    category: 'access to care',
+    ...S.cai2015,
+    note: 'Pooled OR 1.39 (95% CI 1.08–1.78, 11 studies) for long travel time or distance to the first provider and patient delay, which the studies split at the median. The model turns it into a longer mean delay assuming exponentially distributed delays (see delayRatioFromOR in access.ts).',
+  },
+  distanceStopHR: {
+    label: 'Hazard ratio for stopping treatment early when living 10 km or more from the clinic',
+    value: 6.06,
+    unit: 'hazard ratio',
+    range: [2.33, 15.81],
+    category: 'access to care',
+    ...S.watumo2022,
+    note: 'Adjusted HR 6.06 (95% CI 2.33–15.81) for loss to follow-up at ≥ 10 km vs < 10 km; 20.5% vs 2.4% were lost. One cohort (402 adults); a Kampala study found the opposite direction, so the range is wide.',
+  },
+  catastrophicCostShare: {
+    label: 'Share of households facing catastrophic costs from TB',
+    value: 0.5,
+    unit: 'proportion',
+    range: [0.39, 0.5],
+    category: 'access to care',
+    ...S.whoFact,
+    note: 'WHO: “about 50% of people treated for TB and their households face total costs … that are catastrophic (>20% of total household income).” Low end: 39% of households in Wingfield 2014 (Lima).',
+  },
+  costStopOR: {
+    label: 'Odds of an adverse treatment outcome when costs are catastrophic',
+    value: 1.7,
+    unit: 'odds ratio',
+    range: [1.1, 2.6],
+    category: 'access to care',
+    ...S.wingfield2014,
+    note: 'Adjusted OR 1.7 (95% CI 1.1–2.6) for death, abandonment, failure or recurrence when costs reached ≥ 20% of household income. Applied to stopping treatment early.',
+  },
+  costDelayOR: {
+    label: 'Odds of a longer-than-median patient delay for low-income patients',
+    value: 1.23,
+    unit: 'odds ratio',
+    range: [1.02, 1.49],
+    category: 'access to care',
+    ...S.cai2015,
+    note: 'Pooled OR 1.23 (95% CI 1.02–1.49, 19 studies) for low income and patient delay. Applied to households facing catastrophic costs, which stand in for low-income households.',
+  },
+  cashSupportOR: {
+    label: 'Odds of treatment success with cash support during treatment',
+    value: 1.77,
+    unit: 'odds ratio',
+    range: [1.57, 2.01],
+    category: 'access to care',
+    ...S.richterman2018,
+    note: 'Pooled OR 1.77 (95% CI 1.57–2.01) for a positive outcome with TB-specific cash transfers (studies at high risk of bias excluded). Applied by dividing the odds of stopping treatment early; deaths on treatment are unchanged.',
+  },
+  outreachShare: {
+    label: 'Share of the extra risk from distance removed by outreach',
+    value: 0.5,
+    unit: 'proportion',
+    range: [0.25, 1],
+    category: 'access to care',
     ...S.none,
-    note: 'ASSUMPTION: about 6 × 5 × 3 m. The crowding slider changes how many students share this volume.',
+    note: 'ASSUMPTION: community health workers who visit far hamlets halve the extra delay and the extra drop-out that come from distance. No study measured this directly.',
     assumption: true,
   },
-  commonRoomVolume: {
-    label: 'Dorm common room air volume',
-    value: 300,
+  // ----------------------------------------------- illustrative setting (town)
+  homeVolume: {
+    label: 'Home air volume (shared by the household at night)',
+    value: 60,
     unit: 'm³',
-    range: [200, 450],
+    range: [35, 100],
     category: 'setting',
     ...S.none,
-    note: 'ASSUMPTION: one shared lounge per dorm, used in the evening.',
+    note: 'ASSUMPTION: a small two-room home, about 24 m² × 2.5 m. Everyone in the household shares this air at night and in the evening.',
     assumption: true,
   },
-  classroomVolume: {
-    label: 'Classroom air volume',
-    value: 180,
-    unit: 'm³',
-    range: [140, 240],
+  workplaceVolumePerPerson: {
+    label: 'Workplace air volume per worker',
+    value: 12,
+    unit: 'm³/person',
+    range: [8, 20],
     category: 'setting',
     ...S.none,
-    note: 'ASSUMPTION: about 8 × 7.5 × 3 m for 25 students and a teacher.',
+    note: 'ASSUMPTION: workshops, the sawmill shed, shops and offices. A workplace of 30 has about 360 m³.',
     assumption: true,
   },
-  diningVolume: {
-    label: 'Dining hall air volume',
-    value: 1500,
+  marketVolume: {
+    label: 'Covered market air volume',
+    value: 3000,
     unit: 'm³',
-    range: [1000, 2500],
+    range: [2000, 6000],
     category: 'setting',
     ...S.none,
-    note: 'ASSUMPTION: one hall, meals in three sittings by year group.',
+    note: 'ASSUMPTION: one covered market hall, open twice a week.',
     assumption: true,
   },
   clinicVolume: {
-    label: 'Clinic isolation room air volume',
+    label: 'Clinic consulting room air volume',
     value: 40,
     unit: 'm³',
     range: [30, 60],
     category: 'setting',
     ...S.none,
-    note: 'ASSUMPTION. Ventilated at the mechanical guideline rate (achMechanical).',
+    note: 'ASSUMPTION. Ventilated at the mechanical guideline rate (achMechanical). Clinic staff share it with each patient at diagnosis.',
     assumption: true,
   },
   dayWindowsOpenShare: {
-    label: 'Share of daytime hours with windows open (classrooms, dining, common rooms)',
+    label: 'Share of daytime hours with windows open (homes, workplaces, market)',
     value: 0.5,
     unit: 'proportion',
     range: [0.2, 0.8],
@@ -407,23 +493,13 @@ export const PARAMS = {
     assumption: true,
   },
   nightWindowsOpenShare: {
-    label: 'Share of nights with dorm windows open (baseline)',
+    label: 'Share of nights with home windows open (baseline)',
     value: 0,
     unit: 'proportion',
     range: [0, 0.5],
     category: 'setting',
     ...S.none,
-    note: 'ASSUMPTION: baseline dorms keep windows shut at night (cold, security). The ventilation slider changes this.',
-    assumption: true,
-  },
-  studentsPerBedroom: {
-    label: 'Students per dorm bedroom (baseline)',
-    value: 8,
-    unit: 'students',
-    range: [4, 12],
-    category: 'setting',
-    ...S.none,
-    note: 'ASSUMPTION: illustrative crowding level. The crowding slider changes this.',
+    note: 'ASSUMPTION: homes keep windows shut at night (cold, security). The ventilation slider changes this.',
     assumption: true,
   },
 } satisfies Record<string, Param>

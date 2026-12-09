@@ -1,7 +1,7 @@
 import { type BatchSummary, LARGE_OUTBREAK } from '../sim/batch.ts'
 
 /**
- * How results are worded. A single outbreak in this school is usually small, so absolute
+ * How results are worded. An outbreak in this town is usually small, so absolute
  * "cases averted" undersells a plan. The headline leads with the relative change, the
  * infections prevented and the chance of a large outbreak; absolute counts sit underneath.
  */
@@ -25,12 +25,12 @@ export const largeLabel = `Chance of a large outbreak (${LARGE_OUTBREAK}+ cases)
 
 /** One-sentence takeaway used as the chart title and the PNG title. */
 export function takeaway(s: BatchSummary): string {
-  if (negligible(s)) return 'Your plan makes little difference to TB in this school.'
+  if (negligible(s)) return 'Your plan makes little difference to TB in this town.'
   const c = relWord(s.casesReduction)
   if (c.word === 'more') return `Your plan leads to ${c.value} more TB cases than the baseline.`
   const inf = Math.round(s.infectionsAverted.mean)
   const parts = [`${c.value} fewer TB cases`]
-  if (inf >= 1) parts.push(`${inf} fewer ${inf === 1 ? 'infection' : 'infections'} per outbreak`)
+  if (inf >= 1) parts.push(`${inf} fewer ${inf === 1 ? 'infection' : 'infections'} per five-year run`)
   let out = `Your plan means ${parts.join(' and ')}`
   if (s.largeBaseline - s.largePlan >= 0.02)
     out += `, and cuts the chance of a large outbreak from ${pct0(s.largeBaseline)} to ${pct0(s.largePlan)}`
@@ -54,14 +54,14 @@ export function headlineStats(s: BatchSummary): HeadlineStat[] {
     {
       label: `${c.word} TB cases over 5 years`,
       value: c.value,
-      detail: `${fmt1(s.casesBaseline.mean)} → ${fmt1(s.casesPlan.mean)} people with TB per outbreak, on average (counting the first case): ${fmt1(s.averted.mean)} cases averted.`,
-      short: `${fmt1(s.casesBaseline.mean)} → ${fmt1(s.casesPlan.mean)} people with TB per outbreak on average, counting the first case`,
+      detail: `${fmt1(s.casesBaseline.mean)} → ${fmt1(s.casesPlan.mean)} people with TB per five-year run, on average (counting those ill at the start): ${fmt1(s.averted.mean)} cases averted.`,
+      short: `${fmt1(s.casesBaseline.mean)} → ${fmt1(s.casesPlan.mean)} people with TB per five-year run on average, counting those ill at the start`,
     },
     {
-      label: inf >= 0 ? 'fewer TB infections per outbreak' : 'more TB infections per outbreak',
+      label: inf >= 0 ? 'fewer TB infections per five-year run' : 'more TB infections per five-year run',
       value: String(Math.round(Math.abs(inf))),
       detail: `${fmt1(s.infectionsBaseline.mean)} → ${fmt1(s.infectionsPlan.mean)} infections on average, including reinfections (${relWord(s.infectionsReduction).value} ${relWord(s.infectionsReduction).word}). Most infections stay latent; some would turn into TB after these 5 years, which the case count does not include.`,
-      short: `${fmt1(s.infectionsBaseline.mean)} → ${fmt1(s.infectionsPlan.mean)} infections per outbreak on average, including reinfections`,
+      short: `${fmt1(s.infectionsBaseline.mean)} → ${fmt1(s.infectionsPlan.mean)} infections per five-year run on average, including reinfections`,
     },
     {
       label: largeLabel,

@@ -72,7 +72,8 @@ export function EpiCurve({ plan, baseline, day, isBaseline }: Props) {
 
   // Takeaway title, using only what has happened so far
   const title = useMemo(() => {
-    if (day <= 0) return 'One student arrives with undiagnosed TB. Press play to see what follows.'
+    if (day <= 0)
+      return `${I[0] === 1 ? 'One person already has' : `${I[0]} people already have`} undiagnosed TB. Press play to see what follows.`
     let peak = 0
     let peakDay = 0
     let bPeak = 0
@@ -86,7 +87,7 @@ export function EpiCurve({ plan, baseline, day, isBaseline }: Props) {
     }
     const now = I[day] + T[day]
     let s: string
-    if (peak <= 1 && now === 0) s = 'So far the first case has been treated and no one else has fallen ill.'
+    if (peak <= 1 && now === 0) s = 'So far the only case has been treated and no one else has fallen ill.'
     else if (peak <= 1) s = 'So far only one person at a time has been ill with TB.'
     else if (day >= days) s = `Over five years, at most ${peak} people were ill with TB at once, in ${formatDay(peakDay).toLowerCase()}.`
     else s = `At worst so far, ${peak} people were ill with TB at once, in ${formatDay(peakDay).toLowerCase()}.`

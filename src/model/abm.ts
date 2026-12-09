@@ -1,20 +1,36 @@
 /**
- * Agent-based model of TB in an illustrative boarding school: 400 students and
- * 40 staff following a daily schedule (dorm bedrooms at night, dorm common
- * rooms in the evening, classrooms by cohort on weekdays, a shared dining hall
- * in sittings, and a clinic isolation room). Transmission is computed per
- * shared room-hour with the Wells-Riley equation and the sourced parameters in
- * params.ts. Every run is reproducible from its seed.
+ * Agent-based model of TB in an illustrative small town: about 600 residents aged
+ * 15+ in households, following a weekly schedule (home at night and in the
+ * evening, workplaces on weekdays, a covered market twice a week, and the clinic
+ * at diagnosis). Transmission is computed per shared room-hour with the
+ * Wells-Riley equation and the sourced parameters in params.ts. How long a case
+ * waits for diagnosis and whether treatment is finished depend on the household's
+ * distance to the clinic and its costs (access.ts). Every run is reproducible
+ * from its seed.
  *
  * `mixing: 'homogeneous'` replaces the rooms with one well-mixed space whose
  * transmission coefficient equals the ODE's β; it exists to check the ABM
  * against the ODE.
  */
-import { type Controls, DEFAULT_CONTROLS, treatmentOutcomeShares } from './controls.ts'
-import { contactsPerCase } from './ode.ts'
+import { type Access, townAccess } from './access.ts'
+import { type Controls, DEFAULT_CONTROLS } from './controls.ts'
 import { defaultParamValues, type ParamValues, perDay } from './params.ts'
 import { Rng } from './rng.ts'
-import { betaFromSetting, inverseAch, N_STUDENTS, N_TOTAL, SCHOOL } from './setting.ts'
+import {
+  betaFromSetting,
+  buildTown,
+  contactsPerCase,
+  HOODS,
+  inverseAch,
+  isMarketDay,
+  isWeekday,
+  N_TOTAL,
+  type Resident,
+  type Role,
+  shopsOn,
+  TOWN_HOURS,
+  WORKPLACES,
+} from './setting.ts'
 
 // ------------------------------------------------------------------ states
 
@@ -73,133 +89,77 @@ export function isLegal(from: StateCode, to: StateCode, kind: EventKind): boolea
 
 // ------------------------------------------------------------------ setting
 
-export type Role = 'student' | 'teacher' | 'dormParent' | 'kitchen' | 'clinic' | 'admin'
+export type { Role }
 
-export interface AgentInfo {
-  id: number
-  role: Role
-  /** 0–3 for students and dorm parents, −1 otherwise */
-  dorm: number
-  /** Index into bedrooms (students only), −1 otherwise */
-  bedroom: number
-  /** 0–3 */
-  year: number
-  /** Class index 0–15 (students and teachers), −1 otherwise */
-  klass: number
-  /** Dining sitting 0–3, or −1 for kitchen staff, who serve all sittings */
-  sitting: number
+export interface AgentInfo extends Resident {
+  /** Household lives 10 km or more from the clinic */
+  far: boolean
+  /** Household faces catastrophic costs if someone falls ill (drawn per run from catastrophicCostShare) */
+  costBurden: boolean
 }
 
-export type RoomKind = 'bedroom' | 'common' | 'classroom' | 'dining' | 'clinic' | 'mixed'
+export type RoomKind = 'home' | 'work' | 'market' | 'clinic' | 'mixed'
 export interface Room {
   kind: RoomKind
   label: string
   volume: number
 }
 
-export const DORM_NAMES = ['A', 'B', 'C', 'D']
-
-export function className(k: number): string {
-  return `${Math.floor(k / SCHOOL.classesPerYear) + 1}${'ABCD'[k % SCHOOL.classesPerYear]}`
-}
-
 interface Layout {
   agents: AgentInfo[]
   rooms: Room[]
-  bedroomRoom: number[]
-  bedroomMembers: number[][]
-  commonRoom: number[]
-  commonMembers: number[][]
-  classRoom: number[]
-  classMembers: number[][]
-  diningRoom: number
-  sittingMembers: number[][]
+  homeRoom: number[]
+  homeMembers: number[][]
+  workRoom: number[]
+  workMembers: number[][]
+  marketRoom: number
+  traders: number[]
   clinicRoom: number
   clinicStaff: number[]
   mixedRoom: number
+  /** Access (delay and treatment outcomes) per household */
+  access: Access[]
 }
 
-function buildLayout(p: ParamValues, c: Controls, rng: Rng): Layout {
-  const agents: AgentInfo[] = []
+function buildLayout(p: ParamValues, c: Controls): Layout {
+  const town = buildTown()
   const rooms: Room[] = []
-  // Students: shuffle so dorm, year and class are mixed independently
-  const order = rng.shuffle(Array.from({ length: N_STUDENTS }, (_, i) => i))
-  const perYear = N_STUDENTS / SCHOOL.yearGroups
-  for (let i = 0; i < N_STUDENTS; i++) {
-    const year = Math.floor(order[i] / perYear)
-    const klass = year * SCHOOL.classesPerYear + (order[i] % SCHOOL.classesPerYear)
-    agents.push({ id: i, role: 'student', dorm: Math.floor(i / SCHOOL.studentsPerDorm), bedroom: -1, year, klass, sitting: year })
+  const costBurden = town.households.map((h) => h.costU < p.catastrophicCostShare)
+  const agents: AgentInfo[] = town.residents.map((r) => ({
+    ...r,
+    far: town.households[r.household].far,
+    costBurden: costBurden[r.household],
+  }))
+  const homeRoom: number[] = []
+  const homeNumber = HOODS.map(() => 0)
+  for (const h of town.households) {
+    homeRoom.push(rooms.length)
+    rooms.push({ kind: 'home', label: `Home ${++homeNumber[h.hood]} in ${HOODS[h.hood].name}`, volume: p.homeVolume })
   }
-  // Bedrooms: within each dorm, same-year students share rooms
-  const bedroomRoom: number[] = []
-  const bedroomMembers: number[][] = []
-  const b = Math.max(1, Math.round(c.studentsPerBedroom))
-  for (let d = 0; d < SCHOOL.dorms; d++) {
-    const ids = agents.filter((a) => a.role === 'student' && a.dorm === d).sort((x, y) => x.year - y.year || x.id - y.id)
-    let n = 0
-    for (let k = 0; k < ids.length; k += b) {
-      const members = ids.slice(k, k + b).map((a) => a.id)
-      const idx = bedroomMembers.length
-      for (const id of members) agents[id].bedroom = idx
-      bedroomMembers.push(members)
-      bedroomRoom.push(rooms.length)
-      rooms.push({ kind: 'bedroom', label: `Dorm ${DORM_NAMES[d]}, bedroom ${++n}`, volume: p.bedroomVolume })
-    }
-  }
-  // Staff
-  let id = N_STUDENTS
-  const add = (role: Role, n: number, f: (k: number) => Partial<AgentInfo>) => {
-    for (let k = 0; k < n; k++) {
-      agents.push({ id, role, dorm: -1, bedroom: -1, year: 0, klass: -1, sitting: k % SCHOOL.yearGroups, ...f(k) })
-      id++
-    }
-  }
-  add('teacher', SCHOOL.staff.teachers, (k) => ({ klass: k, year: Math.floor(k / SCHOOL.classesPerYear), sitting: Math.floor(k / SCHOOL.classesPerYear) }))
-  add('dormParent', SCHOOL.staff.dormParents, (k) => ({ dorm: k }))
-  add('kitchen', SCHOOL.staff.kitchen, () => ({ sitting: -1 }))
-  add('clinic', SCHOOL.staff.clinic, () => ({}))
-  add('admin', SCHOOL.staff.admin, () => ({}))
-
-  const commonRoom: number[] = []
-  const commonMembers: number[][] = []
-  for (let d = 0; d < SCHOOL.dorms; d++) {
-    commonRoom.push(rooms.length)
-    rooms.push({ kind: 'common', label: `Dorm ${DORM_NAMES[d]}, common room`, volume: p.commonRoomVolume })
-    commonMembers.push(agents.filter((a) => a.dorm === d).map((a) => a.id))
-  }
-  const classRoom: number[] = []
-  const classMembers: number[][] = []
-  const nClasses = SCHOOL.yearGroups * SCHOOL.classesPerYear
-  for (let k = 0; k < nClasses; k++) {
-    classRoom.push(rooms.length)
-    rooms.push({ kind: 'classroom', label: `Classroom ${className(k)}`, volume: p.classroomVolume })
-    classMembers.push(agents.filter((a) => a.klass === k).map((a) => a.id))
-  }
-  const diningRoom = rooms.length
-  rooms.push({ kind: 'dining', label: 'Dining hall', volume: p.diningVolume })
-  const sittingMembers: number[][] = []
-  for (let s = 0; s < SCHOOL.yearGroups; s++) {
-    sittingMembers.push(agents.filter((a) => a.sitting === s || a.sitting === -1).map((a) => a.id))
-  }
+  const workRoom: number[] = []
+  WORKPLACES.forEach((name, w) => {
+    workRoom.push(rooms.length)
+    rooms.push({ kind: 'work', label: `the ${name.toLowerCase()}`, volume: p.workplaceVolumePerPerson * town.workplaceMembers[w].length })
+  })
+  const marketRoom = rooms.length
+  rooms.push({ kind: 'market', label: 'the market', volume: p.marketVolume })
   const clinicRoom = rooms.length
-  rooms.push({ kind: 'clinic', label: 'Clinic isolation room', volume: p.clinicVolume })
-  const clinicStaff = agents.filter((a) => a.role === 'clinic').map((a) => a.id)
+  rooms.push({ kind: 'clinic', label: 'the clinic', volume: p.clinicVolume })
   const mixedRoom = rooms.length
-  rooms.push({ kind: 'mixed', label: 'School (well-mixed)', volume: 1 })
+  rooms.push({ kind: 'mixed', label: 'town (well-mixed)', volume: 1 })
   return {
     agents,
     rooms,
-    bedroomRoom,
-    bedroomMembers,
-    commonRoom,
-    commonMembers,
-    classRoom,
-    classMembers,
-    diningRoom,
-    sittingMembers,
+    homeRoom,
+    homeMembers: town.households.map((h) => h.members),
+    workRoom,
+    workMembers: town.workplaceMembers,
+    marketRoom,
+    traders: town.traders,
     clinicRoom,
-    clinicStaff,
+    clinicStaff: town.clinicStaff,
     mixedRoom,
+    access: townAccess(p, c, town.households).households,
   }
 }
 
@@ -211,7 +171,7 @@ export interface AbmOptions {
   params?: ParamValues
   controls?: Controls
   mixing?: 'structured' | 'homogeneous'
-  /** Number of undiagnosed active cases at day 0 (default 1, a student). */
+  /** Undiagnosed active cases at day 0 (default: drawn from initialActivePrevalence, at least 1; never clinic staff). */
   initialActive?: number
   /** Turn off between-case variation in infectiousness. */
   homogeneousInfectiousness?: boolean
@@ -242,7 +202,7 @@ export function runAbm(opts: AbmOptions): AbmResult {
   const days = opts.days ?? 5 * 365
   const homogeneous = opts.mixing === 'homogeneous'
   const rng = new Rng(opts.seed)
-  const L = buildLayout(p, c, rng)
+  const L = buildLayout(p, c)
   const n = L.agents.length
 
   // Per-agent state
@@ -268,20 +228,22 @@ export function runAbm(opts: AbmOptions): AbmResult {
   const kappa = perDay(p.stabilizationRate)
   const pE = 1 - Math.exp(-(eps + kappa))
   const pL = 1 - Math.exp(-perDay(p.lateReactivationRate))
-  const hDiag = 1 / c.diagnosisDelayDays
   const hCure = perDay(p.selfCureRate)
   const hDie = perDay(p.untreatedMortalityRate)
-  const hI = hDiag + hCure + hDie
-  const pI = 1 - Math.exp(-hI)
-  const shares = treatmentOutcomeShares(c.adherence)
+  // Access to care: per household, or the town average in the well-mixed check
+  const avg = homogeneous ? townAccess(p, c, buildTown().households) : null
+  const accessOf = (i: number): Access =>
+    avg ? { delayDays: 1 / avg.diagRate, complete: avg.complete, death: avg.death, incomplete: avg.incomplete } : L.access[L.agents[i].household]
+  const hDiag = Float64Array.from(L.agents, (_, i) => 1 / accessOf(i).delayDays)
   const txDays = Math.round(p.treatmentDurationDays)
   const infDaysTx = Math.round(p.infectiousDaysOnTreatment)
   const sens = c.screeningMethod === 'cxr' ? p.screenSensitivityCXR : p.screenSensitivitySymptom
   const qp = p.quantaPerHour * p.breathingRate
   const beta = betaFromSetting(p, c)
-  const dayInvOpen = 1 / p.achWindowsOpen
-  const dayInvClosed = 1 / p.achWindowsClosed
-  const contactsN = Math.round(contactsPerCase(c))
+  const invOpen = 1 / p.achWindowsOpen
+  const invClosed = 1 / p.achWindowsClosed
+  const contactsN = Math.round(contactsPerCase())
+  const shoppers = [0, 1, 2, 3, 4, 5, 6].map((d) => L.agents.filter((a) => shopsOn(a.role, d)).map((a) => a.id))
 
   const setState = (i: number, to: StateCode, day: number, kind: EventKind, room?: number) => {
     const from = state[i] as StateCode
@@ -298,11 +260,17 @@ export function runAbm(opts: AbmOptions): AbmResult {
     if (rng.chance(p.initialLatentPrevalence)) state[i] = ST.L
     events[i].push({ day: 0, kind: 'start', from: state[i] as StateCode, to: state[i] as StateCode })
   }
-  const nIndex = opts.initialActive ?? 1
+  // Endemic start: each adult (not clinic staff) has undiagnosed infectious TB
+  // with the surveyed prevalence; at least one case so every run has a story.
+  let nIndex = opts.initialActive ?? 0
+  if (opts.initialActive === undefined) {
+    for (let i = 0; i < n; i++) if (L.agents[i].role !== 'clinic' && rng.chance(p.initialActivePrevalence)) nIndex++
+    nIndex = Math.max(1, nIndex)
+  }
   for (let k = 0; k < nIndex; k++) {
     let i: number
-    do i = rng.int(N_STUDENTS)
-    while (state[i] === ST.I)
+    do i = rng.int(n)
+    while (state[i] === ST.I || L.agents[i].role === 'clinic')
     state[i] = ST.I
     events[i][0] = { day: 0, kind: 'start', from: ST.I, to: ST.I }
     mult[i] = drawMult()
@@ -310,14 +278,13 @@ export function runAbm(opts: AbmOptions): AbmResult {
 
   const infectious = (i: number, day: number): boolean =>
     state[i] === ST.I || (state[i] === ST.T && day < txStart[i] + infDaysTx)
+  /** Early on treatment, still infectious: stays home (not at work or market) but shares the home's air. */
   const isolated = (i: number, day: number): boolean =>
     !homogeneous && state[i] === ST.T && day < txStart[i] + infDaysTx
 
   // Daily scratch
-  const bedFlag = new Uint8Array(L.bedroomMembers.length)
-  const commonFlag = new Uint8Array(SCHOOL.dorms)
-  const classFlag = new Uint8Array(L.classMembers.length)
-  const sittingFlag = new Uint8Array(SCHOOL.yearGroups)
+  const homeFlag = new Uint8Array(L.homeMembers.length)
+  const workFlag = new Uint8Array(L.workMembers.length)
   const hazard = new Float64Array(n)
   const bestContrib = new Float64Array(n)
   const bestRoom = new Int32Array(n)
@@ -330,22 +297,53 @@ export function runAbm(opts: AbmOptions): AbmResult {
     return 0
   }
 
-  /** Expose everyone in a room to the quanta emitted by its infectious members. */
-  const exposeRoom = (members: number[], room: number, hours: number, volume: number, invAch: number, day: number) => {
+  const addHazard = (m: number, h: number, room: number) => {
+    hazard[m] += h
+    if (h > bestContrib[m]) {
+      bestContrib[m] = h
+      bestRoom[m] = room
+    }
+  }
+
+  /**
+   * Expose everyone in a room to the quanta emitted by its infectious members.
+   * `hoursOverAch` is Σ hours / ACH over the day's stays in the room.
+   */
+  const exposeRoom = (members: number[], room: number, hoursOverAch: number, volume: number, day: number, home: boolean) => {
     let quanta = 0
-    for (const m of members) if (infectious(m, day) && !isolated(m, day)) quanta += p.quantaPerHour * mult[m]
+    for (const m of members) if (infectious(m, day) && (home || !isolated(m, day))) quanta += mult[m]
     if (quanta === 0) return
-    const k = (quanta / p.quantaPerHour) * qp * hours * invAch / volume
+    const k = (quanta * qp * hoursOverAch) / volume
     for (const m of members) {
+      if (state[m] === ST.D || (!home && isolated(m, day))) continue
+      const s = suscOf(m)
+      if (s > 0) addHazard(m, k * s, room)
+    }
+  }
+
+  /** The market: traders are there all day, shoppers for a short trip, at overlapping times. */
+  const exposeMarket = (day: number, inv: number) => {
+    const h = TOWN_HOURS
+    const todays = shoppers[day % 7]
+    let qT = 0
+    let qS = 0
+    for (const m of L.traders) if (infectious(m, day) && !isolated(m, day)) qT += mult[m]
+    for (const m of todays) if (infectious(m, day) && !isolated(m, day)) qS += mult[m]
+    if (qT + qS === 0) return
+    const unit = (qp * inv) / p.marketVolume
+    // A shopper overlaps with another shopper for shopper²/trader hours on average
+    const shopOverlap = (h.marketShopper * h.marketShopper) / h.marketTrader
+    const kTrader = unit * (qT * h.marketTrader + qS * h.marketShopper)
+    const kShopper = unit * (qT * h.marketShopper + qS * shopOverlap)
+    for (const m of L.traders) {
       if (state[m] === ST.D || isolated(m, day)) continue
       const s = suscOf(m)
-      if (s === 0) continue
-      const h = k * s
-      hazard[m] += h
-      if (h > bestContrib[m]) {
-        bestContrib[m] = h
-        bestRoom[m] = room
-      }
+      if (s > 0) addHazard(m, kTrader * s, L.marketRoom)
+    }
+    for (const m of todays) {
+      if (state[m] === ST.D || isolated(m, day)) continue
+      const s = suscOf(m)
+      if (s > 0) addHazard(m, kShopper * s, L.marketRoom)
     }
   }
 
@@ -357,13 +355,10 @@ export function runAbm(opts: AbmOptions): AbmResult {
       for (let k = 0; k < contactsN; k++) contacts.push(rng.int(n))
     } else {
       const a = L.agents[index]
-      const set = new Set<number>()
-      if (a.bedroom >= 0) for (const m of L.bedroomMembers[a.bedroom]) set.add(m)
-      if (a.klass >= 0) for (const m of L.classMembers[a.klass]) set.add(m)
-      if (a.role === 'dormParent') for (const m of L.commonMembers[a.dorm]) set.add(m)
-      if (a.role === 'kitchen' || a.role === 'clinic' || a.role === 'admin') {
-        for (const b of L.agents) if (b.role === a.role) set.add(b.id)
-      }
+      const set = new Set<number>(L.homeMembers[a.household])
+      if (a.workplace >= 0) for (const m of L.workMembers[a.workplace]) set.add(m)
+      if (a.role === 'trader') for (const m of L.traders) set.add(m)
+      if (a.role === 'clinic') for (const m of L.clinicStaff) set.add(m)
       set.delete(index)
       contacts = [...set]
     }
@@ -384,6 +379,7 @@ export function runAbm(opts: AbmOptions): AbmResult {
   const startTreatment = (i: number, day: number, kind: 'diagnosed' | 'screened') => {
     setState(i, ST.T, day, kind)
     txStart[i] = day
+    const shares = accessOf(i)
     const u = rng.next()
     if (u < shares.complete) {
       txOutcome[i] = 0
@@ -414,9 +410,8 @@ export function runAbm(opts: AbmOptions): AbmResult {
   }
   record(0)
 
-  const h = SCHOOL.hours
+  const h = TOWN_HOURS
   for (let day = 1; day <= days; day++) {
-    const weekday = day % 7 < SCHOOL.weekdaysPerWeek
     hazard.fill(0)
     bestContrib.fill(0)
 
@@ -440,55 +435,44 @@ export function runAbm(opts: AbmOptions): AbmResult {
         }
       }
     } else {
-      const dayInv = () => (rng.chance(p.dayWindowsOpenShare) ? dayInvOpen : dayInvClosed)
-      // Only rooms that hold at least one infectious (non-isolated) person matter today
-      bedFlag.fill(0)
-      commonFlag.fill(0)
-      classFlag.fill(0)
-      sittingFlag.fill(0)
+      const dayInv = () => (rng.chance(p.dayWindowsOpenShare) ? invOpen : invClosed)
+      const weekday = isWeekday(day)
+      // Only places that hold at least one infectious person matter today
+      homeFlag.fill(0)
+      workFlag.fill(0)
       let any = false
+      let anyOut = false
       for (let i = 0; i < n; i++) {
-        if (!infectious(i, day) || isolated(i, day)) continue
+        if (!infectious(i, day)) continue
         any = true
         const a = L.agents[i]
-        if (a.bedroom >= 0) bedFlag[a.bedroom] = 1
-        if (a.dorm >= 0) commonFlag[a.dorm] = 1
-        if (a.klass >= 0) classFlag[a.klass] = 1
-        if (a.sitting >= 0) sittingFlag[a.sitting] = 1
-        else sittingFlag.fill(1)
+        homeFlag[a.household] = 1
+        if (isolated(i, day)) continue
+        anyOut = true
+        if (a.workplace >= 0) workFlag[a.workplace] = 1
       }
       if (any) {
-        for (let b = 0; b < L.bedroomMembers.length; b++) {
-          if (!bedFlag[b]) continue
-          const inv = rng.chance(c.nightWindowsOpenShare) ? dayInvOpen : dayInvClosed
-          exposeRoom(L.bedroomMembers[b], L.bedroomRoom[b], h.night, p.bedroomVolume, inv, day)
-        }
-        const commonHours = weekday ? h.commonWeekday : h.commonWeekend
-        for (let d = 0; d < SCHOOL.dorms; d++) {
-          if (commonFlag[d]) exposeRoom(L.commonMembers[d], L.commonRoom[d], commonHours, p.commonRoomVolume, dayInv(), day)
-        }
-        if (weekday) {
-          for (let k = 0; k < L.classMembers.length; k++) {
-            if (classFlag[k]) exposeRoom(L.classMembers[k], L.classRoom[k], h.classes, p.classroomVolume, dayInv(), day)
-          }
-        }
-        for (let s = 0; s < L.sittingMembers.length; s++) {
-          if (sittingFlag[s]) exposeRoom(L.sittingMembers[s], L.diningRoom, h.meals, p.diningVolume, dayInv(), day)
+        const homeDayHours = weekday ? h.homeEveningWeekday : h.homeDayWeekend
+        for (let k = 0; k < L.homeMembers.length; k++) {
+          if (!homeFlag[k]) continue
+          const night = rng.chance(c.nightWindowsOpenShare) ? invOpen : invClosed
+          exposeRoom(L.homeMembers[k], L.homeRoom[k], h.homeNight * night + homeDayHours * dayInv(), p.homeVolume, day, true)
         }
       }
-      // Clinic: isolated patients and clinic staff, mechanically ventilated
+      if (anyOut && weekday) {
+        for (let w = 0; w < L.workMembers.length; w++) {
+          if (workFlag[w]) exposeRoom(L.workMembers[w], L.workRoom[w], h.work * dayInv(), L.rooms[L.workRoom[w]].volume, day, false)
+        }
+      }
+      if (anyOut && isMarketDay(day)) exposeMarket(day, dayInv())
+      // Clinic: staff share the consulting room with each patient diagnosed yesterday
       let clinicQuanta = 0
-      for (let i = 0; i < n; i++) if (isolated(i, day)) clinicQuanta += p.quantaPerHour * mult[i]
+      for (let i = 0; i < n; i++) if (state[i] === ST.T && txStart[i] === day - 1) clinicQuanta += p.quantaPerHour * mult[i]
       if (clinicQuanta > 0) {
         const k = (clinicQuanta * p.breathingRate * h.clinicVisit) / (p.achMechanical * p.clinicVolume)
         for (const m of L.clinicStaff) {
           const s = suscOf(m)
-          if (s === 0) continue
-          hazard[m] += k * s
-          if (k * s > bestContrib[m]) {
-            bestContrib[m] = k * s
-            bestRoom[m] = L.clinicRoom
-          }
+          if (s > 0) addHazard(m, k * s, L.clinicRoom)
         }
       }
     }
@@ -518,12 +502,13 @@ export function runAbm(opts: AbmOptions): AbmResult {
       } else if (s === ST.L) {
         if (rng.chance(pL)) becomeActive(i, day, 'active')
       } else if (s === ST.I) {
+        const hI = hDiag[i] + hCure + hDie
         if (screenToday && rng.chance(sens)) {
           startTreatment(i, day, 'screened')
-        } else if (rng.chance(pI)) {
+        } else if (rng.chance(1 - Math.exp(-hI))) {
           const u = rng.next() * hI
-          if (u < hDiag) startTreatment(i, day, 'diagnosed')
-          else if (u < hDiag + hCure) setState(i, ST.R, day, 'self-cured')
+          if (u < hDiag[i]) startTreatment(i, day, 'diagnosed')
+          else if (u < hDiag[i] + hCure) setState(i, ST.R, day, 'self-cured')
           else {
             setState(i, ST.D, day, 'died')
             newDeaths[day]++

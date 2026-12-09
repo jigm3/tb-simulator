@@ -15,18 +15,17 @@ import {
   StateLookup,
   type Theme,
   W,
-} from '../viz/campus.ts'
+} from '../viz/town.ts'
 import { StoryPopover } from './StoryPopover.tsx'
-import './CampusView.css'
+import './TownView.css'
 
-/** Narrowest the campus is drawn at, in CSS pixels; narrower screens scroll it sideways. */
+/** Narrowest the town map is drawn at, in CSS pixels; narrower screens scroll it sideways. */
 const MIN_W = 640
 
 interface Props {
   result: AbmResult
   clock: MutableRefObject<Clock>
   day: number
-  studentsPerBedroom: number
   reducedMotion: boolean
 }
 
@@ -37,7 +36,7 @@ interface Selection {
   y: number
 }
 
-export function CampusView({ result, clock, day, studentsPerBedroom, reducedMotion }: Props) {
+export function TownView({ result, clock, day, reducedMotion }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -51,17 +50,8 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
   }, [selected])
   const posRef = useRef<Float32Array>(new Float32Array(result.agents.length * 3))
 
-  const placement = useMemo(() => buildPlacement(result, studentsPerBedroom), [result, studentsPerBedroom])
+  const placement = useMemo(() => buildPlacement(result), [result])
   const lookup = useMemo(() => new StateLookup(result, Math.round(PARAMS.infectiousDaysOnTreatment.value)), [result])
-  const bedroomsPerDorm = useMemo(() => {
-    const per = [0, 0, 0, 0]
-    const seen = new Set<number>()
-    for (const a of result.agents) if (a.bedroom >= 0 && !seen.has(a.bedroom)) {
-      seen.add(a.bedroom)
-      per[a.dorm]++
-    }
-    return per
-  }, [result])
 
   // Track container size
   useEffect(() => {
@@ -69,7 +59,7 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
     if (!el) return
     const ro = new ResizeObserver(() => {
       const view = el.clientWidth
-      // Below MIN_W the campus keeps a readable size and scrolls sideways instead of shrinking
+      // Below MIN_W the map keeps a readable size and scrolls sideways instead of shrinking
       const w = Math.max(view, MIN_W)
       setSize({ w, h: (w * H) / W, view })
     })
@@ -105,7 +95,7 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
     stat.height = canvas.height
     const sg = stat.getContext('2d')!
     sg.scale(dpr * scale, dpr * scale)
-    drawStatic(sg, theme, bedroomsPerDorm)
+    drawStatic(sg, theme)
 
     let raf = 0
     const draw = (now: number) => {
@@ -134,7 +124,7 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
           pos[i * 3 + 2] = 0
           continue
         }
-        const p = poseAt(agents[i], placement, dayInt, hour, lookup.isolated[i] === 1)
+        const p = poseAt(agents[i], placement, dayInt, hour, lookup.isolated[i] === 1, lookup.diagnosedToday[i] === 1)
         const x = p.x * scale
         const y = p.y * scale
         pos[i * 3] = x
@@ -163,7 +153,7 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
     }
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
-  }, [size, themeKey, result, placement, lookup, bedroomsPerDorm, clock, reducedMotion])
+  }, [size, themeKey, result, placement, lookup, clock, reducedMotion])
 
   const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -201,7 +191,7 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
     const pos = posRef.current
     const x = pos[next * 3] || size.w / 2
     setSelected({ id: next, x, y: pos[next * 3 + 1] || size.h / 2 })
-    // On a sideways-scrolling campus, bring that person into view
+    // On a sideways-scrolling map, bring that person into view
     const sc = scrollRef.current
     if (scrolls && sc) sc.scrollTo({ left: Math.max(0, x - sc.clientWidth / 2), behavior: reducedMotion ? 'auto' : 'smooth' })
   }
@@ -209,23 +199,23 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
   const story = selected ? buildStory(result.agents[selected.id], result.events[selected.id], result.rooms, day) : null
 
   const counts = result.counts
-  const ariaSummary = `Campus on day ${day}: ${counts[ST.I][day]} people with undiagnosed active TB, ${counts[ST.T][day]} on treatment, ${
+  const ariaSummary = `Town map on day ${day}: ${counts[ST.I][day]} people with undiagnosed active TB, ${counts[ST.T][day]} on treatment, ${
     counts[ST.E][day] + counts[ST.L][day]
   } with latent infection, ${counts[ST.R][day]} recovered.`
 
   return (
-    <div className={`campus${scrolls ? ' is-scrolling' : ''}`} ref={wrapRef}>
-      <div className="campus-scroll" ref={scrollRef} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Campus map, scrolls sideways' : undefined} role={scrolls ? 'region' : undefined}>
+    <div className={`town${scrolls ? ' is-scrolling' : ''}`} ref={wrapRef}>
+      <div className="town-scroll" ref={scrollRef} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Town map, scrolls sideways' : undefined} role={scrolls ? 'region' : undefined}>
       <canvas
         ref={canvasRef}
-        className="campus-canvas"
+        className="town-canvas"
         style={{ width: size.w, height: size.h }}
         onClick={onClick}
         role="img"
         aria-label={ariaSummary}
       />
       </div>
-      {scrolls && <p className="campus-hint">Swipe sideways to see the whole campus. Tap a dot to read that person’s story.</p>}
+      {scrolls && <p className="town-hint">Swipe sideways to see the whole town. Tap a dot to read that person’s story.</p>}
       <button type="button" className="story-button" onClick={showSomeone}>
         Show a person’s story
       </button>

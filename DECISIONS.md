@@ -57,3 +57,30 @@
 - Follow-up (headline): the comparison leads with relative and risk numbers: % fewer TB cases, infections prevented, and the chance of a large outbreak (10+ people with TB, counting the first) for baseline → plan. Absolute counts sit underneath. With the conservative default q, a typical outbreak is a handful of cases, so "4 cases averted" undersold a plan that removes 62% of cases, 80% of infections and nearly all large outbreaks. The wording lives in `src/lib/framing.ts` and is shared by the comparison, the chart title and the PNG. "10+ cases" is a presentation threshold, not an epidemiological definition. The relative change is of the mean, including the first case, so it is conservative.
 - Follow-up (infections): "infections" counts every new infection in 5 years, including reinfections of people already latent or recovered, because the model treats each as a fresh chance of early progression. The UI says "including reinfections" / "counting repeat infections" wherever the number appears, because with very infectious TB the count can exceed the number of people.
 - Follow-up (infectiousness): q is a scenario setting, not a plan lever. It describes the disease, so it applies to the baseline and the plan alike, and "Reset to baseline" leaves it alone. Options, all quanta/h from Escombe et al. 2008 (opened in task 1): 1.25, Riley's ward average (the default); 3.9, Escombe's regression prediction for smear-positive or MDR TB without treatment delay (Table 4); 8.2, the mean for untreated HIV-positive patients on the Lima ward. 13 (Nardell's office outbreak) was left out: it is a single outbreak, not a patient average. The setting is labelled "How infectious TB cases are" because it applies to every case, not only the first. Between-case variation (gamma shape, an ASSUMPTION) is unchanged, so the option sets the mean. The comparison, tornado and live run all use it; a stale notice appears if it changes after a run.
+
+## Part A: the town replaces the boarding school
+
+- Setting: a fictional town of 600 adults aged 15+, fixed by seed 20240611 so every run sees the same town. It has four neighbourhoods:
+
+  | Neighbourhood | Distance to clinic | Residents |
+  |---|---|---|
+  | Old Town | 1 km | 170 |
+  | Riverside | 4 km | 220 |
+  | Hill Farms | 12 km | 120 |
+  | Far Valley | 19 km | 90 |
+
+  Hill Farms and Far Valley are farming hamlets. The town also has five workplaces, a covered market on Wednesday and Saturday, and one clinic with 6 staff. Every size, volume and timetable is an ASSUMPTION, picked to be plausible rather than to match a real place. The school is removed rather than kept as a second setting: one setting keeps the controls, explainer and tour coherent.
+- Children are not modelled. The progression rates in params.ts (Ragonnet) are for ages 15+, and children differ in infectiousness and in progression. Adding them would need a second set of rates and an assumption about how infectious they are.
+- "Far" means 10 km or more from the clinic, Watumo 2022's distance cut-off. Cai 2015 used other cut-offs in different studies; the model applies its pooled travel-distance odds ratio to the same far/near split.
+- Access calibration: the diagnosis-delay and adherence levers stay town averages (Bello 2019's pooled delay; WHO treatment success). The model solves for the "near, costs manageable" household so that the resident-weighted averages equal the levers. The sourced ratios then decide who waits longer and who stops early.
+  - Applying the hazard ratio directly to the town-wide stopping share would have made far households stop 46% of the time.
+  - Calibrated, far households stop 16–25% of the time and near ones about 3%, close to Watumo's measured 20.5% vs 2.4%.
+- Odds ratios for a delay "longer than the median" are turned into a ratio of mean delays by assuming exponential delays: mean ratio = ln 2 / −ln(OR/(1+OR)).
+- Cash support uses Richterman 2018's pooled OR for treatment success (1.77). It is applied to the odds of stopping early only; deaths on treatment are unchanged, because the pooled outcome mixes both.
+- Outreach (community health workers in the far hamlets) has no direct source. Its strength, outreachShare = 0.5, is an ASSUMPTION and carries a badge.
+- Endemic start: a run begins with the surveyed prevalence of undiagnosed infectious TB rather than one introduced case. Law & Floyd 2020 report 119–638 per 100 000 adults across 12 African national surveys; the model uses 400 per 100 000, so each resident has a 0.4% chance (about 2.4 people). Every run has at least one case.
+  - With a single introduction, the town's typical outbreak was about 2.5 cases, and every plan effect was lost in noise.
+  - Measured over 100 runs at typical infectiousness: 4.7 cases (19 infections) at baseline. The "find sooner" plan gives 11% fewer cases and halves infections.
+- The access levers (cash support, outreach) barely change case counts in 5 years: about ±1%, which is noise.
+  - Their sourced effect is on who finishes treatment and how long far households wait. Each person who stops early only raises their own relapse risk, and only a few people are on treatment in any run.
+  - The UI therefore shows the access effects as treatment-outcome numbers worked out directly from the sourced ratios, not as cases averted. It does not inflate them.

@@ -68,7 +68,7 @@ const COLOR: Record<string, string> = {
   d: 'var(--c-d)',
 }
 
-/** Everyone at school today, by state. Doubles as the legend for the campus dots. */
+/** Everyone in town today, by state. Doubles as the legend for the map's dots. */
 export function PopulationBar({ result, day }: { result: AbmResult; day: number }) {
   const total = result.agents.length
   const segs = SEGMENTS.map((s) => ({ ...s, n: s.states.reduce<number>((a, st) => a + result.counts[st][day], 0) }))

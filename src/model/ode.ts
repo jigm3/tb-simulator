@@ -13,12 +13,14 @@
  *   D   cumulative TB deaths (tracked so S+…+R+D is conserved)
  * plus three cumulative counters: infections, new active cases, diagnoses.
  *
- * The population is closed: there is no enrolment or graduation, and the only
- * exits are TB deaths, which accumulate in D.
+ * The population is closed: there are no births, migration or other deaths, and
+ * the only exits are TB deaths, which accumulate in D. Diagnosis delay and
+ * treatment outcomes are the town-wide averages of the household values in access.ts.
  */
-import { type Controls, DEFAULT_CONTROLS, treatmentOutcomeShares } from './controls.ts'
+import { townAccess } from './access.ts'
+import { type Controls, DEFAULT_CONTROLS } from './controls.ts'
 import { defaultParamValues, type ParamValues, perDay } from './params.ts'
-import { betaFromSetting, N_TOTAL, SCHOOL } from './setting.ts'
+import { betaFromSetting, buildTown, contactsPerCase, N_TOTAL } from './setting.ts'
 
 export const IDX = {
   S: 0,
@@ -86,10 +88,7 @@ export interface OdeInit {
   E0?: number
 }
 
-/** Average number of traced contacts per diagnosed student: roommates and classmates. */
-export function contactsPerCase(c: Controls): number {
-  return c.studentsPerBedroom - 1 + SCHOOL.classSize - 1
-}
+export { contactsPerCase }
 
 /** Continuous-rate equivalent of a campaign every `interval` days with sensitivity `sens`. */
 export function screeningRate(sens: number, intervalDays: number): number {
@@ -97,7 +96,7 @@ export function screeningRate(sens: number, intervalDays: number): number {
 }
 
 export function buildOdeRates(p: ParamValues = defaultParamValues(), c: Controls = DEFAULT_CONTROLS): OdeRates {
-  const shares = treatmentOutcomeShares(c.adherence)
+  const shares = townAccess(p, c, buildTown().households)
   const sens = c.screeningMethod === 'cxr' ? p.screenSensitivityCXR : p.screenSensitivitySymptom
   const screen = c.screeningEnabled ? screeningRate(sens, c.screeningIntervalDays) : 0
   return {
@@ -109,7 +108,7 @@ export function buildOdeRates(p: ParamValues = defaultParamValues(), c: Controls
     rrR: p.reinfectionRRRecovered,
     selfCure: perDay(p.selfCureRate),
     muTB: perDay(p.untreatedMortalityRate),
-    diag: 1 / c.diagnosisDelayDays + screen,
+    diag: shares.diagRate + screen,
     tau: 1 / p.treatmentDurationDays,
     fT: Math.min(1, p.infectiousDaysOnTreatment / p.treatmentDurationDays),
     pComplete: shares.complete,
@@ -118,7 +117,7 @@ export function buildOdeRates(p: ParamValues = defaultParamValues(), c: Controls
     pRelapseComplete: p.relapseAfterCompletion,
     pRelapseIncomplete: p.relapseAfterIncomplete,
     relapseWindowRate: 1 / p.relapseMeanDays,
-    tptPerDiagnosis: c.tptEnabled ? contactsPerCase(c) * c.tptCoverage * c.tptCompletion * p.tptEfficacy : 0,
+    tptPerDiagnosis: c.tptEnabled ? contactsPerCase() * c.tptCoverage * c.tptCompletion * p.tptEfficacy : 0,
   }
 }
 
@@ -134,7 +133,7 @@ export function initialState(init: OdeInit): Float64Array {
 }
 
 export function defaultInit(p: ParamValues = defaultParamValues()): OdeInit {
-  return { N: N_TOTAL, I0: 1, latentShare: p.initialLatentPrevalence }
+  return { N: N_TOTAL, I0: Math.max(1, N_TOTAL * p.initialActivePrevalence), latentShare: p.initialLatentPrevalence }
 }
 
 /** Right-hand side dy/dt. Writes into `out`. */
@@ -222,7 +221,7 @@ export function solveOde(rates: OdeRates, y0: Float64Array, days: number, stepsP
   return { t, states }
 }
 
-/** Convenience: run the default school with given parameters and controls. */
+/** Convenience: run the default town with given parameters and controls. */
 export function runOde(
   p: ParamValues = defaultParamValues(),
   c: Controls = DEFAULT_CONTROLS,

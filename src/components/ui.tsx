@@ -72,15 +72,17 @@ interface ToggleProps {
   checked: boolean
   onChange: (v: boolean) => void
   description?: ReactNode
+  assumption?: boolean
 }
 
-export function Toggle({ label, checked, onChange, description }: ToggleProps) {
+export function Toggle({ label, checked, onChange, description, assumption }: ToggleProps) {
   const id = useId()
   return (
     <div className="control toggle">
       <div className="control-row">
         <label htmlFor={id} className="control-label">
           {label}
+          {assumption && <AssumptionBadge />}
         </label>
         <button
           id={id}

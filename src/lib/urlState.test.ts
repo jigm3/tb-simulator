@@ -24,19 +24,21 @@ describe('shareable scenario URLs', () => {
       tptCompletion: 0.9,
       adherence: 0.95,
       nightWindowsOpenShare: 0.5,
-      studentsPerBedroom: 4,
       diagnosisDelayDays: 30,
+      cashSupport: true,
+      outreach: true,
     }
     const s = encodeScenario(plan, 7, 142, 'veryHigh')
-    expect(s).toBe('?delay=30&screen=cxr&every=90&tpt=60%2C90&finish=95&windows=50&bed=4&inf=veryHigh&seed=7')
+    expect(s).toBe('?delay=30&screen=cxr&every=90&tpt=60%2C90&finish=95&windows=50&cash=1&outreach=1&inf=veryHigh&seed=7')
     expect(decodeScenario(s)).toEqual({ controls: plan, seed: 7, infectiousness: 'veryHigh' })
   })
 
   it('clamps out-of-range values and ignores junk', () => {
-    const { controls, seed, infectiousness } = decodeScenario('?delay=1&bed=99&windows=abc&screen=xray&finish=10&seed=-3&inf=extreme')
+    const { controls, seed, infectiousness } = decodeScenario('?delay=1&cash=yes&outreach=0&windows=abc&screen=xray&finish=10&seed=-3&inf=extreme')
     expect(infectiousness).toBe('typical')
     expect(controls.diagnosisDelayDays).toBe(14)
-    expect(controls.studentsPerBedroom).toBe(12)
+    expect(controls.cashSupport).toBe(false)
+    expect(controls.outreach).toBe(false)
     expect(controls.nightWindowsOpenShare).toBe(DEFAULT_CONTROLS.nightWindowsOpenShare)
     expect(controls.screeningEnabled).toBe(false)
     expect(controls.adherence).toBe(0.5)

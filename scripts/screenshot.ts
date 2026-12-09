@@ -13,6 +13,10 @@
  *   <vp>-comparison.png      the scenario comparison, after a run
  *   <vp>-explainer.png       the explainer
  *   <vp>-light.png           main view at the outbreak peak, light theme
+ *   <vp>-access.png          the "Reach and cost of care" controls with cash support and outreach on
+ *   <vp>-tour-hamlets.png    the guided tour's "Reach the far hamlets" stop
+ *   <vp>-tornado.png         the sensitivity analysis for the comparison plan
+ *   export-<theme>.png       the comparison PNG export (desktop pass), dark and light
  *
  * Uses the Chrome already installed here (CHROME_PATH) when set.
  */
@@ -47,7 +51,10 @@ async function waitForServer(url: string, timeoutMs = 20_000): Promise<void> {
   throw new Error(`Preview server did not start at ${url}`)
 }
 
-/** Day on which the default live run has the most people ill with TB. */
+/**
+ * Day on which the default live run has the most people ill with TB, moved back to the
+ * Friday if it falls on a weekend, so the map shows a working day.
+ */
 function outbreakPeakDay(): number {
   const r = runAbm({ seed: DEFAULT_SEED })
   let best = 0
@@ -59,7 +66,8 @@ function outbreakPeakDay(): number {
       bestDay = d
     }
   }
-  return bestDay
+  const dow = bestDay % 7
+  return dow >= 5 ? bestDay - (dow - 4) : bestDay
 }
 
 async function save(page: Page, name: string, target?: string, fullPage = false) {
@@ -75,6 +83,24 @@ async function seek(page: Page, day: number) {
   await t.fill(String(day))
   await t.blur()
   await page.waitForTimeout(500)
+}
+
+/** Runs the screening + preventive treatment comparison, then exports it. */
+async function compareAndExport(page: Page, theme: string) {
+  await page.getByRole('switch', { name: /screening/i }).first().click()
+  await page.getByRole('switch', { name: /preventive/i }).first().click()
+  const run = page.getByRole('button', { name: /Run 100/ })
+  await run.scrollIntoViewIfNeeded()
+  await run.click()
+  await page.getByText('Cases averted per five-year run').waitFor({ timeout: 120_000 })
+  await exportPng(page, theme)
+}
+
+async function exportPng(page: Page, theme: string) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as PNG' }).click()])
+  const path = `${OUT_DIR}/export-${theme}.png`
+  await download.saveAs(path)
+  console.log(`saved ${path}`)
 }
 
 async function main(): Promise<void> {
@@ -100,12 +126,13 @@ async function main(): Promise<void> {
           })
           await page.addInitScript((t) => localStorage.setItem('br-theme', t), theme)
           await page.goto(URL, { waitUntil: 'networkidle' })
-          await page.waitForSelector('canvas.campus-canvas')
+          await page.waitForSelector('canvas.town-canvas')
           await page.waitForTimeout(600)
 
           if (theme === 'light') {
             await seek(page, peak)
             await save(page, `${vp.name}-light`)
+            if (vp.name === 'desktop') await compareAndExport(page, theme)
             await page.close()
             continue
           }
@@ -128,12 +155,37 @@ async function main(): Promise<void> {
           const run = page.getByRole('button', { name: /Run 100/ })
           await run.scrollIntoViewIfNeeded()
           await run.click()
-          await page.getByText('Cases averted per outbreak').waitFor({ timeout: 120_000 })
+          await page.getByText('Cases averted per five-year run').waitFor({ timeout: 120_000 })
           await page.waitForTimeout(300)
           await save(page, `${vp.name}-comparison`, '#compare')
 
           await page.locator('#learn').scrollIntoViewIfNeeded()
           await save(page, `${vp.name}-explainer`, '#learn')
+          if (vp.name === 'desktop') await exportPng(page, theme)
+
+          // Sensitivity analysis for the same plan
+          const sens = page.getByRole('button', { name: 'Run the sensitivity analysis' })
+          await sens.scrollIntoViewIfNeeded()
+          await sens.click()
+          await page.getByRole('button', { name: 'Run the analysis again' }).waitFor({ timeout: 300_000 })
+          await page.waitForTimeout(300)
+          await save(page, `${vp.name}-tornado`, '#sensitivity')
+
+          // Access controls with both levers on
+          await page.getByRole('button', { name: 'Reset to baseline' }).click()
+          await page.getByRole('switch', { name: /Cash support/ }).click()
+          await page.getByRole('switch', { name: /Outreach to the far hamlets/ }).click()
+          await page.waitForTimeout(300)
+          await save(page, `${vp.name}-access`, 'fieldset:has(legend:text("Reach and cost of care"))')
+
+          // Guided tour, third stop
+          await page.evaluate("window.scrollTo(0, 0)")
+          await page.getByRole('button', { name: 'Take the guided tour' }).click()
+          await page.getByRole('button', { name: 'Next' }).click()
+          await page.getByRole('button', { name: 'Next' }).click()
+          await page.getByRole('heading', { name: 'Reach the far hamlets' }).waitFor()
+          await page.waitForTimeout(2500)
+          await save(page, `${vp.name}-tour-hamlets`)
           await page.close()
         }
       }

@@ -23,8 +23,23 @@ describe('ControlsPanel', () => {
     fireEvent.change(screen.getByLabelText(/Nights with windows open/), { target: { value: '0.5' } })
     expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, nightWindowsOpenShare: 0.5 })
 
-    fireEvent.change(screen.getByLabelText(/Students per bedroom/), { target: { value: '4' } })
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, studentsPerBedroom: 4 })
+    fireEvent.click(screen.getByRole('switch', { name: 'Cash support during treatment' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, cashSupport: true })
+
+    fireEvent.click(screen.getByRole('switch', { name: /Outreach to the far hamlets/ }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_CONTROLS, outreach: true })
+  })
+
+  it('shows how cash support and outreach change waits and drop-out for far households', () => {
+    const farStop = () => screen.getByRole('row', { name: /10 km or more away/ }).querySelectorAll('td')[1].textContent!
+    const farWait = () => parseInt(screen.getByRole('row', { name: /10 km or more away/ }).querySelectorAll('td')[0].textContent!)
+    const { rerender } = render(<ControlsPanel controls={DEFAULT_CONTROLS} onChange={() => {}} />)
+    const before = { stop: parseFloat(farStop()), wait: farWait() }
+    const near = parseFloat(screen.getByRole('row', { name: /Under 10 km/ }).querySelectorAll('td')[1].textContent!)
+    expect(before.stop).toBeGreaterThan(near * 3)
+    rerender(<ControlsPanel controls={{ ...DEFAULT_CONTROLS, cashSupport: true, outreach: true }} onChange={() => {}} />)
+    expect(parseFloat(farStop())).toBeLessThan(before.stop)
+    expect(farWait()).toBeLessThan(before.wait)
   })
 
   it('disables screening details until screening is switched on, and badges assumptions', () => {

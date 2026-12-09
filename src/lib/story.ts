@@ -1,4 +1,5 @@
-import { type AgentEvent, type AgentInfo, className, DORM_NAMES, type Room, ST, type StateCode } from '../model/abm.ts'
+import { type AgentEvent, type AgentInfo, type Room, ST, type StateCode } from '../model/abm.ts'
+import { buildTown, HOODS, WORKPLACES } from '../model/setting.ts'
 
 export interface StoryStep {
   day: number
@@ -11,38 +12,35 @@ export interface StoryStep {
 export interface Story {
   who: string
   steps: StoryStep[]
-  /** e.g. "Infected in Dorm B on day 41 → active TB day 230 → diagnosed day 262 → treated" */
+  /** e.g. "Infected in their home on day 41 → active TB day 230 → diagnosed day 262 → treated" */
   summary: string
   current: StateCode
 }
 
-const ROLE_LABEL: Record<AgentInfo['role'], string> = {
-  student: 'Student',
-  teacher: 'Teacher',
-  dormParent: 'Dorm parent',
-  kitchen: 'Kitchen staff',
-  clinic: 'Clinic nurse',
-  admin: 'Office staff',
+/** One line about who someone is: job, neighbourhood, household, and their access to care. */
+export function describeAgent(a: AgentInfo): string {
+  const job =
+    a.role === 'worker'
+      ? `Works at the ${WORKPLACES[a.workplace].toLowerCase()}`
+      : a.role === 'trader'
+        ? 'Market trader'
+        : a.role === 'farmer'
+          ? 'Farmer'
+          : a.role === 'clinic'
+            ? 'Clinic nurse'
+            : 'Mostly at home'
+  const hood = HOODS[a.hood]
+  const size = buildTown().households[a.household]?.size ?? 1
+  const home = size === 1 ? 'lives alone' : `household of ${size}`
+  const parts = [job, `${hood.name}, ${hood.distanceKm} km from the clinic`, home]
+  if (a.costBurden) parts.push('TB would cost a fifth of household income or more')
+  return parts.join(' · ')
 }
 
-export function describeAgent(a: AgentInfo, rooms: Room[], bedroomRoomIndex?: number): string {
-  const role = ROLE_LABEL[a.role]
-  if (a.role === 'student') {
-    const bed = bedroomRoomIndex !== undefined ? rooms[bedroomRoomIndex]?.label.replace(/^Dorm \w, /, '') : null
-    return `${role} · Year ${a.year + 1} · Dorm ${DORM_NAMES[a.dorm]}${bed ? `, ${bed}` : ''} · Class ${className(a.klass)}`
-  }
-  if (a.role === 'teacher') return `${role} · Class ${className(a.klass)}`
-  if (a.role === 'dormParent') return `${role} · Dorm ${DORM_NAMES[a.dorm]}`
-  return role
-}
-
-/** Short place name for the arrow summary: "Dorm B", "Classroom 2C", "the dining hall". */
+/** Short place name for the arrow summary: "their home", "the sawmill", "the market". */
 function shortPlace(room: Room | undefined): string {
-  if (!room) return 'school'
-  if (room.kind === 'bedroom' || room.kind === 'common') return room.label.split(',')[0]
-  if (room.kind === 'dining') return 'the dining hall'
-  if (room.kind === 'clinic') return 'the clinic'
-  if (room.kind === 'mixed') return 'school'
+  if (!room || room.kind === 'mixed') return 'town'
+  if (room.kind === 'home') return 'their home'
   return room.label
 }
 
@@ -50,17 +48,17 @@ export function buildStory(a: AgentInfo, events: AgentEvent[], rooms: Room[], up
   const steps: StoryStep[] = []
   const first = events[0]
   if (first.to === ST.L) steps.push({ day: 0, state: ST.L, text: 'Already carried a dormant (latent) TB infection when the simulation began.', short: 'latent at start' })
-  if (first.to === ST.I) steps.push({ day: 0, state: ST.I, text: 'Arrived with active TB that had not yet been diagnosed. This is the case that starts the outbreak.', short: 'arrived with active TB' })
+  if (first.to === ST.I) steps.push({ day: 0, state: ST.I, text: 'Already had active TB that had not been diagnosed when the simulation began.', short: 'had undiagnosed TB at the start' })
 
   for (const e of events.slice(1)) {
     if (e.day > uptoDay) break
     const place = e.room !== undefined ? rooms[e.room] : undefined
     switch (e.kind) {
       case 'infected':
-        steps.push({ day: e.day, state: ST.E, text: `Breathed in TB bacteria in ${place?.label ?? 'school'} and became infected.`, short: `infected in ${shortPlace(place)} on day ${e.day}` })
+        steps.push({ day: e.day, state: ST.E, text: `Breathed in TB bacteria in ${placeLong(place)} and became infected.`, short: `infected in ${shortPlace(place)} on day ${e.day}` })
         break
       case 'reinfected':
-        steps.push({ day: e.day, state: ST.E, text: `Infected again in ${place?.label ?? 'school'}.`, short: `reinfected day ${e.day}` })
+        steps.push({ day: e.day, state: ST.E, text: `Infected again in ${placeLong(place)}.`, short: `reinfected day ${e.day}` })
         break
       case 'stabilized':
         steps.push({ day: e.day, state: ST.L, text: 'The infection settled into a dormant (late latent) state.', short: `dormant day ${e.day}` })
@@ -72,7 +70,7 @@ export function buildStory(a: AgentInfo, events: AgentEvent[], rooms: Room[], up
         steps.push({ day: e.day, state: ST.I, text: 'TB came back (relapse) after treatment.', short: `relapse day ${e.day}` })
         break
       case 'diagnosed':
-        steps.push({ day: e.day, state: ST.T, text: 'Diagnosed at the clinic and started treatment, isolated for the first two weeks.', short: `diagnosed day ${e.day}` })
+        steps.push({ day: e.day, state: ST.T, text: 'Diagnosed at the clinic and started treatment, staying home for the first two weeks while still infectious.', short: `diagnosed day ${e.day}` })
         break
       case 'screened':
         steps.push({ day: e.day, state: ST.T, text: 'Found by a screening campaign and started treatment.', short: `found by screening day ${e.day}` })
@@ -105,13 +103,19 @@ export function buildStory(a: AgentInfo, events: AgentEvent[], rooms: Room[], up
   const summary = steps.length
     ? capitalise(steps.map((s) => s.short).join(' → '))
     : 'Never infected so far.'
-  const bedroomRoom = rooms.findIndex((r) => r.kind === 'bedroom')
   return {
-    who: describeAgent(a, rooms, a.bedroom >= 0 ? bedroomRoom + a.bedroom : undefined),
+    who: describeAgent(a),
     steps,
     summary,
     current,
   }
+}
+
+/** Full place name for the step list: "their home in Riverside", "the sawmill". */
+function placeLong(room: Room | undefined): string {
+  if (!room || room.kind === 'mixed') return 'town'
+  if (room.kind === 'home') return `their home (${room.label.replace(/^Home \d+ in /, '')})`
+  return room.label
 }
 
 function capitalise(s: string) {

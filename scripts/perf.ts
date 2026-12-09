@@ -1,7 +1,7 @@
 /**
  * Performance check (task 8). Builds nothing: run `npm run build` first.
  * Serves dist with `vite preview`, then in headless Chrome measures:
- *  - frame rate of the campus at every playback speed (440 agents),
+ *  - frame rate of the town map at every playback speed (600 agents),
  *  - the longest frame gap and long tasks on the main thread while a
  *    100 + 100 run comparison runs in the background worker,
  *  - bytes the browser downloads on first load (gzipped where served gzipped)
@@ -58,7 +58,7 @@ async function main() {
     await client.send('Network.enable')
     client.on('Network.loadingFinished', (e: { encodedDataLength: number }) => (transferred += e.encodedDataLength))
     await page.goto(URL, { waitUntil: 'networkidle' })
-    await page.waitForSelector('canvas.campus-canvas')
+    await page.waitForSelector('canvas.town-canvas')
     const firstLoad = transferred
 
     // Page-side code is passed as strings: tsx adds a `__name` helper to named
@@ -110,7 +110,7 @@ async function main() {
     const throttled = await measureFps(2500)
     await client.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 
-    // Comparison batch while the campus keeps playing at 1 week/s
+    // Comparison batch while the town map keeps playing at 1 week/s
     await page.selectOption('.speed select', '2')
     await page.evaluate(`window.__long = [];
       new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(e.duration))).observe({ type: 'longtask' })`)
@@ -127,7 +127,7 @@ async function main() {
 
     const gz = gzipReport()
     const kb = (b: number) => `${(b / 1024).toFixed(1)} KB`
-    console.log('Campus frame rate by speed (1440×900, DPR 2, 440 agents):')
+    console.log('Town map frame rate by speed (1440×900, DPR 2, 600 agents):')
     for (const s of speeds) console.log(`  ${s.speed.padEnd(12)} ${s.fps.toFixed(1)} fps, longest frame ${s.maxGap.toFixed(1)} ms`)
     console.log(`  JavaScript per frame at 1 month / s (incl. canvas draw calls and GC): ${scriptPerFrame.toFixed(2)} ms of the 16.7 ms budget`)
     console.log(`  1 month / s with the CPU slowed 4x (headless Chrome rasterises the 2x canvas in software, so this is mostly pixel fill): ${throttled.fps.toFixed(1)} fps, longest frame ${throttled.maxGap.toFixed(1)} ms`)

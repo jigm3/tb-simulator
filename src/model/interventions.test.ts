@@ -17,14 +17,18 @@ const odeInfections = (c: Controls) => {
 /** Paired seeds, higher infectiousness (q = 3.9, within the sourced range) so effects stand out of the noise. */
 function abmTotals(c: Controls, seeds = 40) {
   const params = { ...defaultParamValues(), quantaPerHour: 3.9 }
-  const t = { active: 0, infections: 0, screenDetected: 0, tptCleared: 0, relapses: 0 }
+  const t = { active: 0, infections: 0, screenDetected: 0, tptCleared: 0, relapses: 0, stopped: 0 }
   for (let seed = 1; seed <= seeds; seed++) {
     const r = runAbm({ seed, controls: c, params })
     t.active += r.totals.active
     t.infections += r.totals.infections
     t.screenDetected += r.totals.screenDetected
     t.tptCleared += r.totals.tptCleared
-    for (const evs of r.events) for (const e of evs) if (e.kind === 'relapse') t.relapses++
+    for (const evs of r.events)
+      for (const e of evs) {
+        if (e.kind === 'relapse') t.relapses++
+        if (e.kind === 'treatment-stopped') t.stopped++
+      }
   }
   return t
 }
@@ -52,9 +56,13 @@ describe('interventions: ODE', () => {
     expect(odeActive({ ...base, adherence: 0.95 })).toBeLessThan(odeActive({ ...base, adherence: 0.6 }))
   })
 
-  it('dorm ventilation and less crowding reduce infections', () => {
+  it('open windows at night reduce infections', () => {
     expect(odeInfections({ ...base, nightWindowsOpenShare: 1 })).toBeLessThan(odeInfections(base))
-    expect(odeInfections({ ...base, studentsPerBedroom: 4 })).toBeLessThan(odeInfections({ ...base, studentsPerBedroom: 12 }))
+  })
+
+  it('cash support and outreach reduce cases (better completion, shorter delays far away)', () => {
+    expect(odeActive({ ...base, cashSupport: true })).toBeLessThan(odeActive(base))
+    expect(odeActive({ ...base, outreach: true })).toBeLessThan(odeActive(base))
   })
 
   it('shorter diagnosis delay reduces cases', () => {
@@ -84,13 +92,16 @@ describe('interventions: agent-based model', { timeout: 120_000 }, () => {
     expect(poor.relapses).toBeGreaterThan(good.relapses)
   })
 
-  it('open dorm windows and less crowding reduce infections', () => {
+  it('open windows at night reduce infections', () => {
     const shut = abmTotals(base)
     const open = abmTotals({ ...base, nightWindowsOpenShare: 1 })
     expect(open.infections).toBeLessThan(shut.infections)
-    const roomy = abmTotals({ ...base, studentsPerBedroom: 4 })
-    const crowded = abmTotals({ ...base, studentsPerBedroom: 12 })
-    expect(roomy.infections).toBeLessThan(crowded.infections)
+  })
+
+  it('cash support means fewer people stop treatment early', () => {
+    const none = abmTotals(base)
+    const cash = abmTotals({ ...base, cashSupport: true })
+    expect(cash.stopped).toBeLessThan(none.stopped)
   })
 
   it('faster diagnosis reduces cases', () => {
