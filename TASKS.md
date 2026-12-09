@@ -56,7 +56,7 @@ The audience is a curious non-expert, such as a med school interviewer, plus any
 ## Stretch (only after 0–10 are done)
 
 - [x] Sensitivity analysis: a tornado chart showing which parameters change "cases averted" the most across their ranges
-- [ ] A second setting: a dense apartment block or a shelter, with its own schedule — **Skipped.** The agent model, its tests and the campus renderer are built around the school's dorms, classes and meal sittings (about 50 school-specific references in `abm.ts`, plus a hand-placed 630-line campus layout). A second setting means generalising both, writing a second layout and schedule, and adding a new batch of unsourced room sizes, occupancies and timetables as ASSUMPTIONs. That is a multi-hour change with real regression risk to finished, verified work, so I left it for a deliberate follow-up. See MORNING.md for the suggested approach.
+- [x] ~~A second setting: a dense apartment block or a shelter, with its own schedule~~ — **Superseded.** It was skipped for the school build; the NYC neighborhood (Part A) now has apartment blocks and a shelter with its own schedule. There is no switcher between settings (see MORNING.md, "Not done or partial").
 - [x] Shareable scenarios: encode all slider values in the URL
 - [x] Export a scenario comparison as a PNG with title, parameters and source line
 - [x] Guided "tour" that walks through 3 preset scenarios with annotations
