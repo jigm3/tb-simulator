@@ -467,9 +467,19 @@ export function makeSprites(theme: Theme, radiusPx: number, dpr: number): HTMLCa
       g.arc(cx, cx, r, 0, Math.PI * 2)
       g.fill()
     } else if (s === ST.I) {
+      // active TB: larger dot with a thin halo, so a single case is easy to find
       g.beginPath()
-      g.arc(cx, cx, r * 1.3, 0, Math.PI * 2)
+      g.arc(cx, cx, r * 1.55, 0, Math.PI * 2)
       g.fill()
+      // dashed, so it never reads as the solid ring of a recent infection
+      g.lineWidth = 1.2
+      g.globalAlpha = 0.8
+      g.setLineDash([2, 2.2])
+      g.beginPath()
+      g.arc(cx, cx, r * 2.9, 0, Math.PI * 2)
+      g.stroke()
+      g.setLineDash([])
+      g.globalAlpha = 1
     } else if (s === ST.T) {
       // on treatment: a donut
       g.beginPath()

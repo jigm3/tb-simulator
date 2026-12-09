@@ -95,7 +95,7 @@
   grid-template-columns: 320px minmax(0, 1fr);
   grid-template-areas:
     'hero chart'
-    'table chart';
+    'hero table';
   gap: 18px;
   align-items: start;
   transition: opacity var(--dur) var(--ease);
@@ -114,6 +114,7 @@
 }
 
 .cmp-table {
+  max-width: 720px;
   grid-area: table;
   display: grid;
   gap: 10px;

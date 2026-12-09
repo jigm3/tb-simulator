@@ -42,3 +42,7 @@
 - Task 8: fonts are imported as Latin subsets only. The app is English-only; this halves dist size and keeps unused Cyrillic, Greek and Vietnamese files out of the build. Characters outside Latin (such as the → arrow) fall back to the system font.
 - Task 8: the controls panel, comparison and explainer are memoised in App. The playback clock re-renders App about 12 times a second, and those sections do not depend on it.
 - Task 8: preview servers in scripts pass `--bypass-lock`. Vite 8 refuses a second preview for the same project, which broke scripts while a manual preview was running.
+- Task 9: on screens narrower than 640 px the campus keeps a readable size (640 px wide) and scrolls sideways, with a hint, rather than shrinking to 358 px, where dots overlapped and labels were about 4 px tall. A portrait campus layout would be better, but it would need a second hand-placed layout; that is logged as possible future work.
+- Task 9: people with active TB are drawn larger, with a dashed halo, and on top of everyone else, so the single index case can be found at day 0. The halo is dashed so it never reads as the solid ring that marks a recent infection (shape cues stay distinct without colour).
+- Task 9: on desktop the campus column is sticky, so the campus stays in view while you scroll through the plan's controls.
+- Task 9: per-round copies are kept in `screenshots/qa/round-1..3` (round 4 is the final set in `screenshots/`). Explainer copies are dropped from the round folders because the explainer barely changed and they were the largest files.

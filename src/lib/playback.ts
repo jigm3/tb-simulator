@@ -118,8 +118,9 @@ export function usePlayback(totalDays: number, reducedMotion: boolean) {
 }
 
 export function formatDay(day: number): string {
+  if (day >= 5 * 365) return 'End of year 5'
   const year = Math.floor(day / 365) + 1
-  const week = Math.floor((day % 365) / 7) + 1
+  const week = Math.min(52, Math.floor((day % 365) / 7) + 1)
   return `Year ${year} · Week ${week}`
 }
 

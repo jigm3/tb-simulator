@@ -26,7 +26,12 @@ export function StateGlyph({ state, size = 12 }: { state: StateCode; size?: numb
         </>
       )}
       {state === ST.L && <circle cx={h} cy={h} r={h * 0.6} fill={c} />}
-      {state === ST.I && <circle cx={h} cy={h} r={h * 0.85} fill={c} />}
+      {state === ST.I && (
+        <>
+          <circle cx={h} cy={h} r={h * 0.58} fill={c} />
+          <circle cx={h} cy={h} r={h * 0.92} fill="none" stroke={c} strokeWidth={1} strokeDasharray="1.4 1.4" />
+        </>
+      )}
       {state === ST.T && <circle cx={h} cy={h} r={h * 0.55} fill="none" stroke={c} strokeWidth={h * 0.5} />}
       {state === ST.R && <circle cx={h} cy={h} r={h * 0.6} fill="none" stroke={c} strokeWidth={1.6} />}
       {state === ST.D && <path d={`M${h * 0.4} ${h}h${h * 1.2}`} stroke={c} strokeWidth={1.5} />}

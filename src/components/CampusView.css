@@ -3,6 +3,27 @@
   width: 100%;
 }
 
+.campus-scroll {
+  border-radius: var(--radius);
+}
+
+.campus.is-scrolling .campus-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.campus.is-scrolling .story-button {
+  position: static;
+  margin-top: 8px;
+}
+
+.campus-hint {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
 .campus-canvas {
   display: block;
   border-radius: var(--radius);

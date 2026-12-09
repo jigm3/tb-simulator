@@ -19,6 +19,9 @@ import {
 import { StoryPopover } from './StoryPopover.tsx'
 import './CampusView.css'
 
+/** Narrowest the campus is drawn at, in CSS pixels; narrower screens scroll it sideways. */
+const MIN_W = 640
+
 interface Props {
   result: AbmResult
   clock: MutableRefObject<Clock>
@@ -36,8 +39,10 @@ interface Selection {
 
 export function CampusView({ result, clock, day, studentsPerBedroom, reducedMotion }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [size, setSize] = useState({ w: 800, h: (800 * H) / W })
+  const [size, setSize] = useState({ w: 800, h: (800 * H) / W, view: 800 })
+  const scrolls = size.view < size.w
   const [themeKey, setThemeKey] = useState(0)
   const [selected, setSelected] = useState<Selection | null>(null)
   const selectedRef = useRef<number | null>(null)
@@ -61,8 +66,10 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
     const el = wrapRef.current
     if (!el) return
     const ro = new ResizeObserver(() => {
-      const w = el.clientWidth
-      setSize({ w, h: (w * H) / W })
+      const view = el.clientWidth
+      // Below MIN_W the campus keeps a readable size and scrolls sideways instead of shrinking
+      const w = Math.max(view, MIN_W)
+      setSize({ w, h: (w * H) / W, view })
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -131,9 +138,15 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
         pos[i * 3] = x
         pos[i * 3 + 1] = y
         pos[i * 3 + 2] = p.alpha
-        if (p.alpha <= 0.01) continue
-        g.globalAlpha = s === ST.I ? p.alpha * pulse : p.alpha
+        if (p.alpha <= 0.01 || s === ST.I) continue
+        g.globalAlpha = p.alpha
         g.drawImage(sprites[s], x - spriteSize / 2, y - spriteSize / 2, spriteSize, spriteSize)
+      }
+      // People with active TB are drawn last, on top of their neighbours
+      for (let i = 0; i < agents.length; i++) {
+        if (lookup.state[i] !== ST.I || pos[i * 3 + 2] <= 0.01) continue
+        g.globalAlpha = pos[i * 3 + 2] * pulse
+        g.drawImage(sprites[ST.I], pos[i * 3] - spriteSize / 2, pos[i * 3 + 1] - spriteSize / 2, spriteSize, spriteSize)
       }
       g.globalAlpha = 1
       const sel = selectedRef.current
@@ -184,7 +197,11 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
     const cur = selected ? pool.indexOf(selected.id) : -1
     const next = pool[(cur + 1) % pool.length]
     const pos = posRef.current
-    setSelected({ id: next, x: pos[next * 3] || size.w / 2, y: pos[next * 3 + 1] || size.h / 2 })
+    const x = pos[next * 3] || size.w / 2
+    setSelected({ id: next, x, y: pos[next * 3 + 1] || size.h / 2 })
+    // On a sideways-scrolling campus, bring that person into view
+    const sc = scrollRef.current
+    if (scrolls && sc) sc.scrollTo({ left: Math.max(0, x - sc.clientWidth / 2), behavior: reducedMotion ? 'auto' : 'smooth' })
   }
 
   const story = selected ? buildStory(result.agents[selected.id], result.events[selected.id], result.rooms, day) : null
@@ -195,7 +212,8 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
   } with latent infection, ${counts[ST.R][day]} recovered.`
 
   return (
-    <div className="campus" ref={wrapRef}>
+    <div className={`campus${scrolls ? ' is-scrolling' : ''}`} ref={wrapRef}>
+      <div className="campus-scroll" ref={scrollRef} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Campus map, scrolls sideways' : undefined} role={scrolls ? 'region' : undefined}>
       <canvas
         ref={canvasRef}
         className="campus-canvas"
@@ -204,11 +222,13 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
         role="img"
         aria-label={ariaSummary}
       />
+      </div>
+      {scrolls && <p className="campus-hint">Swipe sideways to see the whole campus. Tap a dot to read that person’s story.</p>}
       <button type="button" className="story-button" onClick={showSomeone}>
         Show a person’s story
       </button>
       {story && selected && (
-        <StoryPopover story={story} anchor={selected} stage={size} onClose={() => setSelected(null)} />
+        <StoryPopover story={story} anchor={selected} stage={{ w: size.view, h: size.h }} onClose={() => setSelected(null)} />
       )}
     </div>
   )

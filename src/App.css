@@ -80,6 +80,7 @@
 
 .stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -105,4 +106,19 @@
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* Keep the campus in view while the plan's controls scroll past it */
+@media (min-width: 981px) and (min-height: 760px) {
+  .stage {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .stage-foot {
+    flex-direction: column;
+    gap: 6px;
+  }
 }

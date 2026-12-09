@@ -88,10 +88,11 @@ export function EpiCurve({ plan, baseline, day, isBaseline }: Props) {
     let s: string
     if (peak <= 1 && now === 0) s = 'So far the first case has been treated and no one else has fallen ill.'
     else if (peak <= 1) s = 'So far only one person at a time has been ill with TB.'
+    else if (day >= days) s = `Over five years, at most ${peak} people were ill with TB at once, in ${formatDay(peakDay).toLowerCase()}.`
     else s = `At worst so far, ${peak} people were ill with TB at once, in ${formatDay(peakDay).toLowerCase()}.`
     if (!isBaseline) s += ` Baseline, same run: ${bPeak}.`
     return s
-  }, [day, I, T, bI, bT, isBaseline])
+  }, [day, days, I, T, bI, bT, isBaseline])
 
   const yTicks = [0, yMax / 2, yMax].map((v) => Math.round(v))
   const clipW = x(Math.max(0, Math.min(day, days))) - M.l
