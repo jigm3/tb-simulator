@@ -10,7 +10,8 @@
     "test:watch": "vitest",
     "lint": "oxlint",
     "preview": "vite preview",
-    "screenshot": "tsx scripts/screenshot.ts"
+    "screenshot": "tsx scripts/screenshot.ts",
+    "docs:params": "tsx scripts/gen-params-doc.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
