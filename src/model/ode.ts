@@ -213,7 +213,7 @@ export function solveOde(rates: OdeRates, y0: Float64Array, days: number, stepsP
   const dt = 1 / stepsPerDay
   const t = new Float64Array(days + 1)
   const states: Float64Array[] = [Float64Array.from(y0)]
-  let y = Float64Array.from(y0)
+  let y: Float64Array = Float64Array.from(y0)
   for (let d = 1; d <= days; d++) {
     for (let s = 0; s < stepsPerDay; s++) y = rk4Step(y, rates, dt)
     t[d] = d
