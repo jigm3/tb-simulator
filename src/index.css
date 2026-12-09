@@ -1,0 +1,151 @@
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/source-serif-4/latin-400.css';
+@import '@fontsource/source-serif-4/latin-600.css';
+@import '@fontsource/source-serif-4/latin-400-italic.css';
+
+/*
+ * Design tokens. Dark (deep navy) is the default; [data-theme='light'] switches.
+ * State colours were validated with the dataviz palette checker (see DECISIONS.md):
+ * susceptible is a deliberately muted neutral; the other four pass lightness,
+ * chroma, colour-vision-deficiency and contrast checks on their surface.
+ */
+:root {
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+  --bg: #0b1220;
+  --bg-elev: #111a2b;
+  --surface: #0f1724;
+  --surface-2: #162236;
+  --border: #22314a;
+  --border-strong: #31435f;
+  --text: #e8edf4;
+  --text-2: #a9b6c8;
+  --text-3: #7d8ca3;
+  --accent: #8fb8ff;
+  --focus: #9cc2ff;
+  --night: rgba(10, 16, 40, 0.42);
+
+  --c-s: #7a90b8;
+  --c-l: #b6790f;
+  --c-i: #d03d69;
+  --c-t: #228fad;
+  --c-r: #62b366;
+  --c-d: #5b6576;
+  /* The baseline in plan-versus-baseline charts: a neutral grey, so it never reads as a second blue */
+  --baseline: #8d939e;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.25);
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur: 220ms;
+
+  color-scheme: dark;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+:root[data-theme='light'] {
+  --bg: #f3f5f8;
+  --bg-elev: #ffffff;
+  --surface: #f7f8fa;
+  --surface-2: #eef1f6;
+  --border: #dde3ec;
+  --border-strong: #c6cfdc;
+  --text: #182234;
+  --text-2: #4a5870;
+  --text-3: #5f6d83;
+  --accent: #2b67c9;
+  --focus: #2b67c9;
+  --night: rgba(30, 45, 90, 0.16);
+
+  --c-s: #6b7fa6;
+  --c-l: #b28a19;
+  --c-i: #ce2b78;
+  --c-t: #1787a3;
+  --c-r: #507b20;
+  --c-d: #8a93a3;
+  --baseline: #767c87;
+
+  --shadow: 0 1px 2px rgba(20, 30, 50, 0.06), 0 8px 24px rgba(20, 30, 50, 0.06);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+body {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,91 @@
+.controls-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+
+.panel-head h2 {
+  font-size: 20px;
+}
+
+.text-button {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.text-button:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.group {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.group legend {
+  padding: 0 6px;
+  margin-left: -6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.access-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.access-table caption {
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--text-2);
+  padding-bottom: 6px;
+}
+
+.access-table th,
+.access-table td {
+  padding: 5px 6px;
+  border-top: 1px solid var(--border);
+  text-align: right;
+  font-weight: 500;
+}
+
+.access-table thead th {
+  border-top: 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+  vertical-align: bottom;
+}
+
+.access-table th[scope='row'],
+.access-table thead th:first-child {
+  text-align: left;
+  color: var(--text-2);
+}
