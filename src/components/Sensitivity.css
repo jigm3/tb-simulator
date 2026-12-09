@@ -1,6 +1,6 @@
 .sensitivity {
-  --t-low: #9887ef;
-  --t-high: #e76624;
+  --t-low: var(--tornado-low, #9887ef);
+  --t-high: var(--tornado-high, #e76624);
   margin-top: 64px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8,8 +8,8 @@
 }
 
 [data-theme='light'] .sensitivity {
-  --t-low: #6a4ce2;
-  --t-high: #f47230;
+  --t-low: var(--tornado-low, #6a4ce2);
+  --t-high: var(--tornado-high, #f47230);
 }
 
 .tornado {

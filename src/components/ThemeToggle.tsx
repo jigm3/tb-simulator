@@ -1,22 +1,32 @@
 import { useEffect, useState } from 'react'
+import { findStyle, styleFromSearch } from '../styles/registry.ts'
 
 type Theme = 'dark' | 'light'
 
-function initialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark'
-  const stored = window.localStorage?.getItem('br-theme')
-  if (stored === 'light' || stored === 'dark') return stored
-  return 'dark'
+/**
+ * Where the choice is remembered. A style pitch (?style=) keeps its own, so trying a
+ * light-first pitch never changes the default style's theme.
+ */
+function storageKey(): string {
+  const style = typeof window === 'undefined' ? null : styleFromSearch(window.location.search)
+  return style ? `br-theme-${style}` : 'br-theme'
 }
 
-/** Dark by default (the design direction); remembers the reader's choice. */
+function initialTheme(): Theme {
+  if (typeof window === 'undefined') return 'dark'
+  const stored = window.localStorage?.getItem(storageKey())
+  if (stored === 'light' || stored === 'dark') return stored
+  return findStyle(styleFromSearch(window.location.search))?.mode ?? 'dark'
+}
+
+/** Dark by default (the design direction) or the style pitch's own mode; remembers the reader's choice. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(initialTheme)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     try {
-      window.localStorage?.setItem('br-theme', theme)
+      window.localStorage?.setItem(storageKey(), theme)
     } catch {
       // storage may be unavailable; the toggle still works for this visit
     }

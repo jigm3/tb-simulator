@@ -73,19 +73,19 @@
 
 .scrubber::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   background: linear-gradient(to right, var(--text-2) 0 var(--pct), var(--border-strong) var(--pct) 100%);
 }
 
 .scrubber::-moz-range-track {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   background: var(--border-strong);
 }
 
 .scrubber::-moz-range-progress {
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   background: var(--text-2);
 }
 
@@ -110,7 +110,7 @@
 .speed select {
   appearance: none;
   padding: 7px 28px 7px 12px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 1px solid var(--border);
   background: var(--bg-elev)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237d8ca3' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")

@@ -50,4 +50,10 @@ describe('shareable scenario URLs', () => {
     expect(controls.adherence).toBe(0.5)
     expect(seed).toBeNull()
   })
+
+  it('keeps a style pitch in the address but leaves the scenario alone', () => {
+    expect(encodeScenario(DEFAULT_CONTROLS, 142, 142, 'typical', 'blueprint')).toBe('?style=blueprint')
+    expect(encodeScenario({ ...DEFAULT_CONTROLS, vdot: true }, 142, 142, 'typical', 'terminal')).toBe('?vdot=1&style=terminal')
+    expect(decodeScenario('?vdot=1&style=terminal').controls.vdot).toBe(true)
+  })
 })

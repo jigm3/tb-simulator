@@ -106,7 +106,13 @@ async function audit(browser: Browser, url: string, label: string, steps: Step[]
       for (const step of steps) {
         const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
         const page = await context.newPage()
-        await page.addInitScript((t) => localStorage.setItem('br-theme', t), theme)
+        // The default style and every style pitch remember their theme under their own key
+        await page.addInitScript(
+          ([t, keys]) => {
+            for (const k of keys) localStorage.setItem(k, t)
+          },
+          [theme, ['br-theme', ...STYLE_NAMES.map((n) => `br-theme-${n}`)]] as [string, string[]],
+        )
         await page.goto(url, { waitUntil: 'networkidle' })
         await page.waitForTimeout(400)
         await step.run(page)

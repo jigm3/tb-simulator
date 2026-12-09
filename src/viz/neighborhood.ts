@@ -393,6 +393,15 @@ export interface Theme {
   dark: boolean
   /** Font stack for map labels */
   font: string
+  /** Multiplier for the map's corner radii (1 = default, 0 = square) */
+  corner: number
+  /** Multiplier for the map's label sizes (1 = default) */
+  labelScale: number
+}
+
+function cornerScale(raw: string): number {
+  const c = Number.parseFloat(raw)
+  return Number.isFinite(c) && c >= 0 ? c : 1
 }
 
 export function readTheme(el: Element): Theme {
@@ -422,6 +431,8 @@ export function readTheme(el: Element): Theme {
     },
     dark,
     font: v('--map-font', v('--font-ui', 'Inter, system-ui, sans-serif')),
+    corner: cornerScale(v('--map-corner', '1')),
+    labelScale: Math.min(1.3, Math.max(0.8, cornerScale(v('--map-label-scale', '1')) || 1)),
   }
 }
 
@@ -520,7 +531,7 @@ export function withAlpha(color: string, a: number): string {
 /** Draws the static map (streets, subway, expressway, buildings, rooms, labels) in virtual units. */
 export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCenterOpen = true): void {
   g.fillStyle = theme.ground
-  roundRect(g, 0, 0, W, H, 14)
+  roundRect(g, 0, 0, W, H, 14 * theme.corner)
   g.fill()
 
   // Expressway: a wide band with lane markings, crossed by one overpass at the main street
@@ -574,7 +585,7 @@ export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCente
   g.fillStyle = theme.building
   g.strokeStyle = theme.subway
   g.lineWidth = 1.4
-  roundRect(g, st.x, st.y, st.w, st.h, 6)
+  roundRect(g, st.x, st.y, st.w, st.h, 6 * theme.corner)
   g.fill()
   g.stroke()
   label(g, theme, 'Subway station', st.x + 8, st.y + 3, 'left', true, 9.5)
@@ -587,7 +598,7 @@ export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCente
     g.strokeStyle = b.kind === 'shelter' || b.kind === 'clinic' ? theme.labelStrong : theme.buildingStroke
     g.lineWidth = b.kind === 'shelter' || b.kind === 'clinic' ? 1.6 : 1.2
     if (closed) g.setLineDash([5, 4])
-    roundRect(g, b.x, b.y, b.w, b.h, 8)
+    roundRect(g, b.x, b.y, b.w, b.h, 8 * theme.corner)
     g.fill()
     g.stroke()
     g.setLineDash([])
@@ -608,7 +619,7 @@ export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCente
   g.strokeStyle = theme.room
   g.lineWidth = 1
   for (const r of [staff, patients]) {
-    roundRect(g, r.x, r.y, r.w, r.h, 4)
+    roundRect(g, r.x, r.y, r.w, r.h, 4 * theme.corner)
     g.stroke()
   }
   label(g, theme, 'Staff', staff.x + 4, staff.y + staff.h - 13, 'left', false, 9)
@@ -622,7 +633,7 @@ export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCente
   // Shelter: dormitory rooms and the day room
   const { dayRoom } = shelterAreas()
   g.strokeStyle = theme.room
-  roundRect(g, dayRoom.x, dayRoom.y, dayRoom.w, dayRoom.h, 4)
+  roundRect(g, dayRoom.x, dayRoom.y, dayRoom.w, dayRoom.h, 4 * theme.corner)
   g.stroke()
   label(g, theme, 'Day room', dayRoom.x + 6, dayRoom.y + 3, 'left', false, 9)
 
@@ -636,7 +647,7 @@ export function drawStatic(g: CanvasRenderingContext2D, theme: Theme, chestCente
   g.strokeStyle = theme.room
   g.lineWidth = 1
   for (const r of unitRects()) {
-    roundRect(g, r.x, r.y, r.w, r.h, 2)
+    roundRect(g, r.x, r.y, r.w, r.h, 2 * theme.corner)
     g.fill()
     g.stroke()
   }
@@ -653,7 +664,7 @@ function label(
   size = 10.5,
   italic = false,
 ) {
-  g.font = `${italic ? 'italic ' : ''}${strong ? 600 : 500} ${size}px ${theme.font}`
+  g.font = `${italic ? 'italic ' : ''}${strong ? 600 : 500} ${size * theme.labelScale}px ${theme.font}`
   g.fillStyle = strong ? theme.labelStrong : theme.label
   g.textAlign = align
   g.textBaseline = 'top'

@@ -28,6 +28,7 @@ export function encodeScenario(
   seed: number | null,
   defaultSeed: number,
   infectiousness: InfectiousnessKey = DEFAULT_INFECTIOUSNESS,
+  style: string | null = null,
 ): string {
   const q = new URLSearchParams()
   const d = DEFAULT_CONTROLS
@@ -41,6 +42,8 @@ export function encodeScenario(
   if (c.adherence !== d.adherence) q.set('finish', pct(c.adherence))
   if (infectiousness !== DEFAULT_INFECTIOUSNESS) q.set('inf', infectiousness)
   if (seed !== null && seed !== defaultSeed) q.set('seed', String(seed))
+  // A style pitch is not part of the scenario, but it must survive the address-bar rewrite
+  if (style) q.set('style', style)
   const s = q.toString()
   return s ? `?${s}` : ''
 }

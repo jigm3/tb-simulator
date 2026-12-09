@@ -28,7 +28,7 @@ function tokens(el: Element) {
     text2: v('--text-2', '#a9b6c8'),
     text3: v('--text-3', '#7d8ca3'),
     base: v('--c-s', '#7a90b8'),
-    plan: v('--accent', '#8fb8ff'),
+    plan: v('--plan', v('--accent', '#8fb8ff')),
   }
 }
 

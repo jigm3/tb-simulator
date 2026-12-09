@@ -1,6 +1,6 @@
 .comparison {
   --cmp-base: var(--c-s);
-  --cmp-plan: var(--accent);
+  --cmp-plan: var(--plan, var(--accent));
   margin-top: 56px;
   display: grid;
   gap: 18px;
@@ -38,7 +38,7 @@
 
 .primary-button {
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 0;
   background: var(--accent);
   color: var(--bg);
@@ -62,7 +62,7 @@
   flex: 1 1 220px;
   max-width: 420px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
@@ -70,7 +70,7 @@
 .progress span {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   background: var(--accent);
   transition: width 180ms linear;
 }

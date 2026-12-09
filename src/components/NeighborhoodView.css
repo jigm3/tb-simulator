@@ -36,7 +36,7 @@
   right: 12px;
   bottom: 12px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pill, 999px);
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
   backdrop-filter: blur(6px);

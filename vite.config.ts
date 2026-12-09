@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
@@ -8,6 +9,15 @@ export default defineConfig({
   // Set VITE_BASE (e.g. "/tb-simulator/") to use an absolute base instead.
   base: process.env.VITE_BASE ?? './',
   plugins: [react()],
+  build: {
+    // Two pages: the simulator and the /styles gallery of design pitches
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        styles: resolve(import.meta.dirname, 'styles/index.html'),
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

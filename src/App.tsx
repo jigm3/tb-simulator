@@ -18,6 +18,7 @@ import type { AbmResult } from './model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from './model/controls.ts'
 import { DEFAULT_SEED } from './sim/simCore.ts'
 import { decodeScenario, encodeScenario } from './lib/urlState.ts'
+import { styleFromSearch } from './styles/registry.ts'
 import { simClient } from './sim/simClient.ts'
 import './App.css'
 
@@ -32,7 +33,7 @@ function App() {
 
   // Keep the address bar in step with the plan, so copying the URL shares the scenario
   useEffect(() => {
-    const url = `${window.location.pathname}${encodeScenario(plan, seed, DEFAULT_SEED, inf)}${window.location.hash}`
+    const url = `${window.location.pathname}${encodeScenario(plan, seed, DEFAULT_SEED, inf, styleFromSearch(window.location.search))}${window.location.hash}`
     window.history.replaceState(null, '', url)
   }, [plan, seed, inf])
   const [runs, setRuns] = useState<{ plan: AbmResult; baseline: AbmResult; controls: Controls; inf: InfectiousnessKey } | null>(null)
