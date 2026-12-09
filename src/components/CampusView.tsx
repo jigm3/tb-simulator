@@ -46,7 +46,9 @@ export function CampusView({ result, clock, day, studentsPerBedroom, reducedMoti
   const [themeKey, setThemeKey] = useState(0)
   const [selected, setSelected] = useState<Selection | null>(null)
   const selectedRef = useRef<number | null>(null)
-  selectedRef.current = selected?.id ?? null
+  useEffect(() => {
+    selectedRef.current = selected?.id ?? null
+  }, [selected])
   const posRef = useRef<Float32Array>(new Float32Array(result.agents.length * 3))
 
   const placement = useMemo(() => buildPlacement(result, studentsPerBedroom), [result, studentsPerBedroom])
