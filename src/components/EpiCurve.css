@@ -1,0 +1,162 @@
+.epi {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.epi-title {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--text);
+  min-height: 2.8em;
+}
+
+.epi-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.epi-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.epi-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.epi-legend i.line {
+  height: 0;
+  border-top: 1.5px solid var(--text-3);
+  border-radius: 0;
+  width: 14px;
+}
+
+.epi-plot {
+  position: relative;
+}
+
+.epi-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: none;
+}
+
+.epi .grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.epi .tick {
+  font-size: 9.5px;
+  fill: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.series-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.baseline-line {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.now-line {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  opacity: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.crosshair {
+  stroke: var(--text);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.epi-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  display: grid;
+  gap: 2px;
+}
+
+.epi-tip b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  min-width: 1.6em;
+}
+
+.epi-tip .tip-day {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.epi-tip .key {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 2px;
+}
+
+.epi-tip .key.base {
+  background: var(--text-3);
+}
+
+.table-toggle {
+  justify-self: start;
+  font-size: 12px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  text-align: right;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table th:first-child {
+  text-align: left;
+}
+
+.data-table thead th {
+  color: var(--text-3);
+  font-weight: 500;
+}

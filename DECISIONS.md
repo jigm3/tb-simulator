@@ -28,3 +28,7 @@
 - Task 4: the ventilation lever is "share of nights with dorm windows open" (sourced ACH values) rather than an abstract multiplier; it and crowding carry an assumption badge because room volumes are illustrative.
 - Task 4: screening campaigns screen everyone (students and staff) on the same day; confirmatory testing is assumed perfect.
 - Task 4: the adherence slider runs from 50% to 97%. Deaths on treatment stay at the sourced 2.4% (12% unsuccessful × 20% deaths); everyone else who does not complete stops early.
+- Task 5: the default live run is seed 142 (13 cases in 5 years), chosen so the opening view shows an outbreak. That is an upper-tail run (the median is 3), and the caption under the campus says so; "Try another run" changes the seed.
+- Task 5: two clocks. The epidemic clock runs at the chosen speed; the campus "daily life" clock matches it at 1 day/s and runs at a calm 4 hours per second at faster speeds, so dots never move frantically. Reduced motion parks everyone in their night-time places with no pulsing.
+- Task 5: the live curve shows people ill with TB (undiagnosed active + on treatment) rather than every state, because susceptible and latent counts (hundreds) would flatten the few active cases to nothing. The full population mix is shown in the population bar.
+- Task 5: "cases averted so far" in the live view compares the plan and the baseline on the same seed (one run), labelled as such; the 100-run comparison gives the real range.

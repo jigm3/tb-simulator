@@ -1,11 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { CampusView } from './components/CampusView.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
+import { EpiCurve } from './components/EpiCurve.tsx'
+import { Counters, PopulationBar } from './components/LiveStats.tsx'
+import { PlaybackBar } from './components/PlaybackBar.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
+import { usePlayback, usePrefersReducedMotion } from './lib/playback.ts'
+import type { AbmResult } from './model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from './model/controls.ts'
+import { DEFAULT_SEED } from './sim/simCore.ts'
+import { simClient } from './sim/simClient.ts'
 import './App.css'
+
+const DAYS = 5 * 365
 
 function App() {
   const [plan, setPlan] = useState<Controls>(DEFAULT_CONTROLS)
+  const [seed, setSeed] = useState(DEFAULT_SEED)
+  const [runs, setRuns] = useState<{ plan: AbmResult; baseline: AbmResult; controls: Controls } | null>(null)
+  const [busy, setBusy] = useState(true)
+  const reducedMotion = usePrefersReducedMotion()
+  const pb = usePlayback(DAYS, reducedMotion)
+  const latest = useRef(0)
+
+  // Re-run the live simulation when the plan or seed changes (debounced, off the main thread)
+  useEffect(() => {
+    const ticket = ++latest.current
+    setBusy(true)
+    const t = setTimeout(() => {
+      simClient.pair(seed, plan).then((r) => {
+        if (ticket !== latest.current) return
+        setRuns({ ...r, controls: plan })
+        setBusy(false)
+      })
+    }, 140)
+    return () => clearTimeout(t)
+  }, [plan, seed])
+
+  const isBaseline = runs ? JSON.stringify(runs.controls) === JSON.stringify(DEFAULT_CONTROLS) : true
+  const day = Math.min(pb.day, DAYS)
 
   return (
     <div className="app">
@@ -19,9 +52,48 @@ function App() {
 
       <main className="main-grid">
         <section className="stage" aria-label="Campus simulation">
-          <div className="stage-placeholder">Campus view</div>
+          {runs ? (
+            <CampusView
+              result={runs.plan}
+              clock={pb.clock}
+              day={day}
+              studentsPerBedroom={runs.controls.studentsPerBedroom}
+              reducedMotion={reducedMotion}
+            />
+          ) : (
+            <div className="stage-placeholder">Preparing the school…</div>
+          )}
+          <PlaybackBar
+            playing={pb.playing}
+            onToggle={pb.toggle}
+            speedIdx={pb.speedIdx}
+            onSpeed={pb.setSpeedIdx}
+            day={day}
+            totalDays={DAYS}
+            onSeek={pb.seek}
+            hour={pb.hour}
+            busy={busy}
+          />
+          <div className="stage-foot">
+            <p>
+              One simulated run (number {seed}) of 400 students and 40 staff. Each run plays out differently; most single introductions of TB
+              fizzle out, and this run is one where it spreads.
+            </p>
+            <button type="button" className="text-button" onClick={() => setSeed((s) => (s % 9973) + 1)}>
+              Try another run
+            </button>
+          </div>
+          {runs && <PopulationBar result={runs.plan} day={day} />}
         </section>
         <aside className="side">
+          {runs && (
+            <>
+              <Counters plan={runs.plan} baseline={runs.baseline} day={day} isBaseline={isBaseline} />
+              <section className="card">
+                <EpiCurve plan={runs.plan} baseline={runs.baseline} day={day} isBaseline={isBaseline} />
+              </section>
+            </>
+          )}
           <ControlsPanel controls={plan} onChange={setPlan} />
         </aside>
       </main>

@@ -1,0 +1,127 @@
+.campus {
+  position: relative;
+  width: 100%;
+}
+
+.campus-canvas {
+  display: block;
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.story-button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.story-button:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.story-popover {
+  position: absolute;
+  z-index: 5;
+  padding: 14px 16px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  animation: pop-in var(--dur) var(--ease);
+  max-height: 360px;
+  overflow: auto;
+}
+
+.story-popover.is-narrow {
+  position: relative;
+  margin-top: 10px;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.story-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.story-who {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.story-now {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.icon-button {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.story-summary {
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.story-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.story-steps li {
+  display: grid;
+  grid-template-columns: 14px 62px 1fr;
+  align-items: start;
+  gap: 6px;
+}
+
+.story-steps .state-glyph {
+  margin-top: 3px;
+}
+
+.story-day {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
