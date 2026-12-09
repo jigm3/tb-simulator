@@ -36,7 +36,7 @@ export const TOUR: TourStop[] = [
   {
     title: 'The chest center closes',
     body:
-      'The neighborhood chest center shuts, so everyone travels about 40 minutes further to the next one. Studies link travel of more than 30 minutes to longer delays before diagnosis and to more people stopping treatment. Look at the table under "Travel to care": everyone now counts as far from care.',
+      'The neighborhood chest center shuts, so everyone travels about 40 minutes further to the next one. Studies link travel of more than 30 minutes to longer delays before seeking care and to more people stopping treatment. Look at the table under "Travel to care": everyone now counts as far from care.',
     plan: { ...DEFAULT_CONTROLS, chestCenterOpen: false },
     infectiousness: 'typical',
     day: 0,
@@ -60,7 +60,7 @@ export const TOUR: TourStop[] = [
   {
     title: 'If the TB is very infectious',
     body:
-      'Every program on, but now every case is as infectious as untreated HIV-positive patients on a hospital ward in Lima (Escombe 2008), about 6 times the typical figure. Without extra programs, the neighborhood now often has a real outbreak. The same plan stops far more cases here, which is why the comparison below reports the share of cases prevented and the chance of a large outbreak, not only a count.',
+      'Every program on, but now every case is as infectious as the average HIV-positive TB patient on a hospital ward in Lima (Escombe 2008), about 6 times the typical figure. Without extra programs, the neighborhood now often has a real outbreak. The same plan stops far more cases here, which is why the comparison below reports the share of cases prevented and the chance of a large outbreak, not only a count.',
     plan: ALL_PROGRAMS,
     infectiousness: 'veryHigh',
     day: 0,

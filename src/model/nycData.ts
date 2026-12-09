@@ -52,7 +52,7 @@ export const BOROUGH_ROWS: YearRow[] = [
     year: 2014,
     cases: [99, 192, 72, 212, 10],
     rates: [7.0, 7.4, 4.4, 9.2, 2.1],
-    source: 'R2014 Figure 9, p.21 (rates); R2014 Table 5, Total column (counts)',
+    source: 'R2014 Figure 9, p.21 (rates); R2014 Table 5, p.27, Total column (counts)',
   },
   { year: 2015, cases: [87, 172, 85, 219, 14], rates: [6.0, 6.6, 5.2, 9.4, 3.0], source: 'R2015 Figure 11, p.19' },
   { year: 2016, cases: [80, 166, 68, 241, 10], rates: [5.5, 6.3, 4.1, 10.3, 2.1], source: 'R2016 Figure 14, p.20' },
@@ -113,5 +113,5 @@ export const NEIGHBORHOOD_RANGE = {
   highestRate: 32.5,
   lowestRate: 1.2,
   neighborhoodsAboveCitywide: 15,
-  source: 'R2025 Figure 14, p.28 and summary page',
+  source: 'R2025 Figure 13, p.27 (neighborhoods, citywide rate, count above it); Figure 14, p.28; summary, p.5',
 }

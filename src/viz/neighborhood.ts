@@ -391,6 +391,8 @@ export interface Theme {
   subway: string
   states: Record<StateCode, string>
   dark: boolean
+  /** Font stack for map labels */
+  font: string
 }
 
 export function readTheme(el: Element): Theme {
@@ -398,17 +400,17 @@ export function readTheme(el: Element): Theme {
   const v = (n: string, f: string) => cs.getPropertyValue(n).trim() || f
   const dark = (document.documentElement.dataset.theme ?? 'dark') !== 'light'
   return {
-    bg: v('--surface', '#0f1724'),
-    ground: dark ? '#111b2c' : '#eef2f0',
-    lane: dark ? '#1c2a40' : '#dde4ea',
-    building: dark ? '#14203a' : '#ffffff',
-    buildingStroke: v('--border-strong', '#31435f'),
-    room: dark ? 'rgba(148,170,210,0.13)' : 'rgba(60,80,120,0.12)',
-    label: v('--text-3', '#7d8ca3'),
-    labelStrong: v('--text-2', '#a9b6c8'),
-    night: dark ? 'rgba(4,8,24,0.5)' : 'rgba(25,40,85,0.22)',
-    windowLight: dark ? 'rgba(255,200,120,0.55)' : 'rgba(240,170,60,0.55)',
-    subway: dark ? '#8a9ec4' : '#5b6f95',
+    bg: v('--map-bg', v('--surface', '#0f1724')),
+    ground: v('--map-ground', dark ? '#111b2c' : '#eef2f0'),
+    lane: v('--map-lane', dark ? '#1c2a40' : '#dde4ea'),
+    building: v('--map-building', dark ? '#14203a' : '#ffffff'),
+    buildingStroke: v('--map-building-stroke', v('--border-strong', '#31435f')),
+    room: v('--map-room', dark ? 'rgba(148,170,210,0.13)' : 'rgba(60,80,120,0.12)'),
+    label: v('--map-label', v('--text-3', '#7d8ca3')),
+    labelStrong: v('--map-label-strong', v('--text-2', '#a9b6c8')),
+    night: v('--map-night', dark ? 'rgba(4,8,24,0.5)' : 'rgba(25,40,85,0.22)'),
+    windowLight: v('--map-window', dark ? 'rgba(255,200,120,0.55)' : 'rgba(240,170,60,0.55)'),
+    subway: v('--map-subway', dark ? '#8a9ec4' : '#5b6f95'),
     states: {
       0: v('--c-s', '#7a90b8'),
       1: v('--c-l', '#d08b10'),
@@ -419,6 +421,7 @@ export function readTheme(el: Element): Theme {
       6: v('--c-d', '#5b6576'),
     },
     dark,
+    font: v('--map-font', v('--font-ui', 'Inter, system-ui, sans-serif')),
   }
 }
 
@@ -650,7 +653,7 @@ function label(
   size = 10.5,
   italic = false,
 ) {
-  g.font = `${italic ? 'italic ' : ''}${strong ? 600 : 500} ${size}px Inter, system-ui, sans-serif`
+  g.font = `${italic ? 'italic ' : ''}${strong ? 600 : 500} ${size}px ${theme.font}`
   g.fillStyle = strong ? theme.labelStrong : theme.label
   g.textAlign = align
   g.textBaseline = 'top'

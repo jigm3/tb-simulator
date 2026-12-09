@@ -95,7 +95,7 @@ export function buildStory(a: AgentInfo, events: AgentEvent[], rooms: Room[], up
         steps.push({ day: e.day, state: e.to, text: 'Started preventive treatment for TB infection, but it did not clear the infection (not finished, or not effective).', short: `preventive treatment day ${e.day}` })
         break
       case 'tpt-cleared':
-        steps.push({ day: e.day, state: ST.R, text: 'Preventive treatment cleared the latent infection.', short: `cleared by preventive treatment day ${e.day}` })
+        steps.push({ day: e.day, state: ST.R, text: 'Finished preventive treatment, so this infection will not turn into TB.', short: `cleared by preventive treatment day ${e.day}` })
         break
       default:
         break

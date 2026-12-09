@@ -47,7 +47,7 @@ export const SOURCES = {
   },
   ragonnetRMI: {
     source:
-      'Ragonnet et al. 2022, Int J Epidemiol 51(5):1433 (Table 1, citing Ragonnet et al. 2017 Epidemics 21:39)',
+      'Ragonnet et al. 2022, Int J Epidemiol 51(5):1433 (Table 2; latency rates there cite Ragonnet et al. 2017 Epidemics 21:39)',
     url: 'https://doi.org/10.1093/ije/dyac045',
   },
   tiemersma2011: {
@@ -152,7 +152,7 @@ export const PARAMS = {
     category: 'transmission',
     ...S.escombe2008,
     note:
-      'Average over all patients in Riley’s 1950s ward studies (q = 1.25), as reported by Escombe 2008. Range: q = 0.3 predicted for smear-negative cases treated promptly (Escombe regression) to q = 13 for an untreated office worker (Nardell 1991, cited by Escombe).',
+      'Average over all patients in Riley’s 1950s ward studies (q = 1.25), as reported by Escombe 2008. Range: q = 0.3 predicted for non-MDR, smear-negative cases treated without delay (Escombe regression) to q = 13 for an untreated office worker (Nardell 1991, cited by Escombe).',
   },
   breathingRate: {
     label: 'Pulmonary ventilation rate of a susceptible person',
@@ -165,12 +165,12 @@ export const PARAMS = {
   },
   achWindowsClosed: {
     label: 'Air changes per hour, windows and doors closed',
-    value: 1.6,
+    value: 1.5,
     unit: 'ACH',
     range: [1, 3],
     category: 'transmission',
     ...S.escombe2007,
-    note: 'Opening windows gave a median 28 ACH, “18 times that with windows and doors closed” → 28 / 18 ≈ 1.6 ACH. Range is an ASSUMPTION.',
+    note: 'Measured median with windows and doors closed (Results: “The corresponding ACH were 28 versus 12 versus 1.5”); opening them gave “18 times that with windows and doors closed”. Range is an ASSUMPTION.',
   },
   achMechanical: {
     label: 'Air changes per hour, mechanical ventilation (guideline level)',
@@ -199,7 +199,7 @@ export const PARAMS = {
     ...S.none,
     url: S.escombe2008.url,
     note:
-      'Each case’s quanta rate is multiplied by a gamma(k, 1/k) draw. Escombe 2008 found marked variability (8.5% of admissions caused 98% of animal infections), but the value of k itself is an ASSUMPTION.',
+      'Each case’s quanta rate is multiplied by a gamma(k, 1/k) draw. Escombe 2008 found marked variability (8.5% of 118 admissions caused 98% of 125 characterised guinea-pig TB cases), but the value of k itself is an ASSUMPTION.',
     assumption: true,
   },
   reinfectionRRLatent: {
@@ -325,7 +325,7 @@ export const PARAMS = {
     range: [0.82, 0.86],
     category: 'diagnosis & treatment',
     ...S.nycTB2025,
-    note: 'Completed treatment: 83% of the 2024 cohort (n = 832), Figure 18. Earlier cohorts ranged from 82% (2018, 2021) to 86% (2014–2016). This is the default for the completion slider.',
+    note: 'Completed treatment: 83% of the 2024 cohort (n = 832), Figure 18. Earlier cohorts ranged from 82% (2018, 2021) to 86% (2014–2016) in the treatment-outcome figures of the 2015–2023 annual reports (share of all cases completing treatment, not the CDC 365-day measure). This is the default for the completion slider.',
   },
   treatmentDeathShare: {
     label: 'Share of people on TB treatment who die before finishing (NYC)',
@@ -386,7 +386,7 @@ export const PARAMS = {
     range: [0.63, 0.78],
     category: 'prevention & screening',
     ...S.pai2008,
-    note: 'Pooled sensitivity 70% (95% CI 63–78), measured in confirmed active TB because latent infection has no gold standard. Specificity 99% without BCG, so false positives are ignored.',
+    note: 'Pooled sensitivity 70% (95% CI 63–78) for QuantiFERON-TB Gold In-Tube (QuantiFERON-TB Gold 78%, T-SPOT.TB 90%), measured in confirmed active TB because latent infection has no gold standard. Specificity 99% for QuantiFERON without BCG (96% with BCG), so false positives are ignored.',
   },
 
   tptEfficacy: {
@@ -423,7 +423,7 @@ export const PARAMS = {
     range: [0.75, 0.88],
     category: 'prevention & screening',
     ...S.lam2018,
-    note: '88% (44/50) with video-observed 3HP vs 64.9% (196/302) with clinic observation, four NYC Health Department clinics. Used for 3HP when the VDOT lever is on. Lower end of range is an ASSUMPTION (small study).',
+    note: '88% (44/50) with video-observed 3HP at four NYC Health Department clinics in 2015, vs 64.9% (196/302) with clinic observation in an earlier 2013 cohort. Used for 3HP when the VDOT lever is on. Lower end of range is an ASSUMPTION (small study).',
   },
   tptCompletion4R: {
     label: 'Completion of 4 months of daily rifampin (4R), NYC',
@@ -463,13 +463,13 @@ export const PARAMS = {
     assumption: true,
   },
   contactEvaluatedShare: {
-    label: 'Share of named contacts who are evaluated (NYC)',
+    label: 'Share of eligible contacts who are evaluated (NYC)',
     value: 0.68,
     unit: 'proportion',
     range: [0.68, 0.86],
     category: 'prevention & screening',
     ...S.nycTB2025,
-    note: 'CDC performance measure for NYC, 2024: 68% of contacts evaluated (Table 2). It was 81–86% in 2008–2018 (earlier reports). Default for the contact-investigation slider.',
+    note: 'CDC performance measure for NYC, 2024: 68% of eligible contacts (contacts of smear-positive patients) evaluated (Table 2, p.18). It was 79–86% in 2008–2018 (CDC performance-measure tables in the 2012–2019 annual reports). Default for the contact-investigation slider.',
   },
   contactTreatmentStart: {
     label: 'Share of infected contacts who start preventive treatment (NYC)',
@@ -478,7 +478,7 @@ export const PARAMS = {
     range: [0.74, 0.92],
     category: 'prevention & screening',
     ...S.nycTB2025,
-    note: 'CDC performance measure for NYC, 2024: 92% of infected contacts started treatment (Table 2); it was 74–92% from 2008 to 2024.',
+    note: 'CDC performance measure for NYC, 2024: 92% of infected contacts started treatment (Table 2); it was 74% in 2008 and rose to 92% in 2024 (CDC performance-measure tables in the 2013–2025 annual reports).',
   },
 
 
@@ -490,7 +490,7 @@ export const PARAMS = {
     range: [30, 30],
     category: 'access to care',
     ...S.liu2026,
-    note: 'The meta-analysis compared “time of arrival at health services (>30 min vs <30 min)”. In Campbell 2025 (Boston) the furthest quartile started near 29 minutes (median 21.5, IQR 14.9–29.0).',
+    note: 'The meta-analysis compared “time of arrival at health services (>30 min vs <30 min)”. In Campbell 2025 (Boston) a quarter of patients travelled more than 29 minutes (median 21.5, IQR 14.9–29.0).',
   },
   travelDelayOR: {
     label: 'Odds of a long patient delay when care is more than 30 minutes away',
@@ -499,7 +499,7 @@ export const PARAMS = {
     range: [1.03, 1.74],
     category: 'access to care',
     ...S.liu2026,
-    note: 'Pooled OR 1.34 (95% CI 1.03–1.74; 4 studies, 764 patients) for patient delay over 2 weeks. No high-income study was found. The model turns it into a longer mean delay assuming exponential delays (delayRatioFromOR in access.ts).',
+    note: 'Pooled OR 1.34 (95% CI 1.03–1.74; 4 studies, 764 patients) for patient delay (symptoms to first medical visit) over 2 weeks. All 4 studies behind this factor were from Ethiopia or Tanzania; none was from a high-income country. The model turns it into a longer mean delay assuming exponential delays (delayRatioFromOR in access.ts).',
   },
   travelStopOR: {
     label: 'Odds of stopping TB treatment early when care is far (in-person observation)',
@@ -508,7 +508,7 @@ export const PARAMS = {
     range: [1, 2.84],
     category: 'access to care',
     ...S.mcnabb2024,
-    note: 'Adjusted OR 1.91 (95% CI 1.28–2.84) for loss to follow-up at more than 60 km vs 20 km or less, South Africa. Distance in a rural setting stands in for travel time in NYC (ASSUMPTION about transfer); a Kampala cohort found the opposite direction, so the range starts at no effect.',
+    note: 'Adjusted OR 1.91 (95% CI 1.28–2.84) for loss to follow-up at more than 60 km vs 20 km or less, among 1,436 people treated for rifampicin-resistant TB in KwaZulu-Natal and Eastern Cape, South Africa. Distance there stands in for travel time in NYC (ASSUMPTION about transfer); McNabb calls other African findings on loss to follow-up mixed, so the range starts at no effect.',
   },
   travelReferralOR: {
     label: 'Odds of completing a latent TB referral, furthest vs nearest travel time',
@@ -526,7 +526,7 @@ export const PARAMS = {
     range: [1, 2.42],
     category: 'access to care',
     ...S.chuck2016,
-    note: 'In NYC, “treatment completion with VDOT was similar to that with in-person DOT (96% vs. 97%, P = 0.63)”, so no direct effect. Upper end: NYC telehealth patients completed 95% (333/352) vs 88% (254/289) in clinic (Gao 2025), OR 2.42 computed from those counts. In the model VDOT helps by removing the travel effect on stopping treatment.',
+    note: 'In NYC, “treatment completion with VDOT was similar to that with in-person DOT (96% vs. 97%, P = 0.63)”, so no direct effect. Upper end: NYC telehealth patients completed 95% (333/352) vs 88% (254/289) in clinic (Gao 2025), OR 2.42 computed from those counts (unadjusted; telehealth vs in-clinic care, not VDOT alone). In the model VDOT helps by removing the travel effect on stopping treatment.',
   },
 
 
@@ -574,7 +574,7 @@ export const PARAMS = {
     range: [0.2, 0.8],
     category: 'setting',
     ...S.none,
-    note: 'ASSUMPTION. Air changes alternate between the sourced closed (1.6 ACH) and open (28 ACH) values in this proportion.',
+    note: 'ASSUMPTION. Air changes alternate between the sourced closed (1.5 ACH) and open (28 ACH) values in this proportion.',
     assumption: true,
   },
   nightWindowsOpenShare: {

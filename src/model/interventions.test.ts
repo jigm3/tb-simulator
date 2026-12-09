@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runAbm } from './abm.ts'
+import { runAbm, ST } from './abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from './controls.ts'
 import { IDX, runOde } from './ode.ts'
 import { defaultParamValues } from './params.ts'
@@ -93,7 +93,26 @@ describe('interventions: agent-based model', { timeout: 180_000 }, () => {
     expect(none.tptCleared).toBe(0)
     expect(ci.tptCleared).toBeGreaterThan(0)
     expect(ci.traced).toBeGreaterThan(0)
-    expect(ci.active).toBeLessThanOrEqual(none.active)
+    // The effect on case counts is small (most contacts are infected before the index case
+    // is diagnosed), so check the mechanism: nobody cleared by preventive treatment falls ill
+    // from that infection, and contacts found with active TB start treatment.
+    const params = { ...defaultParamValues(), quantaPerHour: 3.9 }
+    for (let seed = 1; seed <= 10; seed++) {
+      const r = runAbm({ seed, params, controls: { ...base, contactInvestigation: true, contactEvaluated: 1 } })
+      for (const evs of r.events) {
+        const cleared = evs.findIndex((e) => e.kind === 'tpt-cleared')
+        if (cleared < 0) continue
+        const nextInfection = evs.findIndex((e, i) => i > cleared && e.kind === 'infected')
+        const end = nextInfection < 0 ? evs.length : nextInfection
+        expect(evs.slice(cleared + 1, end).some((e) => e.kind === 'active')).toBe(false)
+      }
+      for (const evs of r.events)
+        for (const e of evs)
+          if (e.kind === 'traced') {
+            expect(e.from).toBe(ST.I)
+            expect(e.to).toBe(ST.T)
+          }
+    }
   })
 
   it('poor completion produces more relapses', () => {

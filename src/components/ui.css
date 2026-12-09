@@ -31,8 +31,17 @@
   transition: opacity var(--dur) var(--ease);
 }
 
-.control.is-disabled {
+.control.is-disabled input,
+.control.is-disabled .seg,
+.control.is-disabled .segmented {
   opacity: 0.45;
+}
+
+/* Text of a switched-off control stays readable (WCAG AA); only the input is dimmed. */
+.control.is-disabled,
+.control.is-disabled output,
+.control.is-disabled .control-hint {
+  color: var(--text-3);
 }
 
 .control-row {

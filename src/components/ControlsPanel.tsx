@@ -54,7 +54,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           label="Neighborhood chest center open"
           checked={c.chestCenterOpen}
           onChange={(v) => set('chestCenterOpen', v)}
-          description={`NYC Health runs free TB clinics called chest centers; several have closed over the years. Closed here means everyone travels about ${CLOSURE_EXTRA_MINUTES} minutes further, by subway, to the next one.`}
+          description={`NYC Health runs TB clinics called chest centers, free to patients; there were nine at the start of 2009 and three in 2025. Closed here means everyone travels about ${CLOSURE_EXTRA_MINUTES} minutes further, by subway, to the next one.`}
         />
         <table className="access-table">
           <caption>With this plan, for someone with TB</caption>
@@ -82,9 +82,9 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           </tbody>
         </table>
         <p className="control-hint">
-          Travel of more than {P.travelFarMinutes.value} minutes raised the odds of a long delay before care by {P.travelDelayOR.value} times in a review
+          Travel of more than {P.travelFarMinutes.value} minutes raised the odds of a long delay before seeking care by {P.travelDelayOR.value} times in a review
           of studies (Liu 2026), and long distances raised the odds of stopping treatment by {P.travelStopOR.value} times in a South African cohort
-          (McNabb 2024). No New York study measured either; travel times on this map are illustrative.
+          treated for drug-resistant TB (McNabb 2024). No New York study measured either; travel times on this map are illustrative.
         </p>
         <Toggle
           label="Video directly observed therapy (VDOT)"
@@ -112,7 +112,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           {...range(B.diagnosisDelayDays, 1)}
           format={days}
           onChange={(v) => set('diagnosisDelayDays', v)}
-          hint="Neighborhood average, from becoming infectious to starting treatment, with the chest center open. A global review found a mean of 88 days; no New York figure was found. People far from care wait longer."
+          hint="Neighborhood average, from first symptoms to starting treatment, with the chest center open. A global review found a mean of 88 days; no New York figure was found. People far from care wait longer."
         />
         <Toggle
           label="Contact investigation"
@@ -128,7 +128,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
           format={pct}
           disabled={!c.contactInvestigation}
           onChange={(v) => set('contactEvaluated', v)}
-          hint={`NYC evaluated ${pct(P.contactEvaluatedShare.value)} of contacts in 2024 and 81–86% in 2008–2018. Contacts far from care complete evaluation less often.`}
+          hint={`NYC evaluated ${pct(P.contactEvaluatedShare.value)} of eligible contacts in 2024 and 79–86% in 2008–2018. Contacts far from care complete evaluation less often.`}
         />
         <Toggle
           label="Shelter screening"
@@ -163,7 +163,7 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
         />
         <p className="control-hint">
           Used for contacts and for people found by testing. With this plan about {pct(tptFinish(c))} finish it (NYC chest centers: 34% for 9 months of
-          isoniazid, 65% for 3HP, 88% for 3HP by video; Stennis 2016, Lam 2018). Finishing clears about {pct(P.tptEfficacy.value)} of latent infections.
+          isoniazid, 65% for 3HP, 88% for 3HP by video; Stennis 2016, Lam 2018). Finishing lowers the chance of developing TB by about {pct(P.tptEfficacy.value)}.
         </p>
       </fieldset>
     </section>

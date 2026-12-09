@@ -1,0 +1,462 @@
+[
+  {
+    "page": "main",
+    "state": "loaded",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "loaded",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "comparison and sensitivity run",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "comparison and sensitivity run",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "person story open",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "person story open",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "guided tour open",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "guided tour open",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "city table open",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "city table open",
+    "viewport": "desktop",
+    "theme": "dark",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "loaded",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+      ".stage-foot > .text-button: Element has insufficient color contrast of 4.4 (foreground color: #2f6fd6, background color: #f3f5f8, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "loaded",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "comparison and sensitivity run",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+      ".stage-foot > .text-button: Element has insufficient color contrast of 4.4 (foreground color: #2f6fd6, background color: #f3f5f8, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "comparison and sensitivity run",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "person story open",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+      ".stage-foot > .text-button: Element has insufficient color contrast of 4.4 (foreground color: #2f6fd6, background color: #f3f5f8, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "person story open",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "guided tour open",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+      ".stage-foot > .text-button: Element has insufficient color contrast of 4.4 (foreground color: #2f6fd6, background color: #f3f5f8, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "guided tour open",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "city table open",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1",
+      ".stage-foot > .text-button: Element has insufficient color contrast of 4.4 (foreground color: #2f6fd6, background color: #f3f5f8, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "city table open",
+    "viewport": "desktop",
+    "theme": "light",
+    "id": "target-size",
+    "impact": "serious",
+    "help": "All touch targets must be 24px large, or leave sufficient space",
+    "nodes": [
+      "#ref-tiemersma2011 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (544.3px by 16px, should be at least 24px by 24px)",
+      "#ref-whoGTB2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (536.1px by 16px, should be at least 24px by 24px)",
+      "#ref-menzies2009 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (569.5px by 16px, should be at least 24px by 24px)",
+      "#ref-vantHoog2022 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (567.9px by 16px, should be at least 24px by 24px)",
+      "#ref-gao2025 > a[target=\"_blank\"][rel=\"noreferrer\"]: Target has insufficient size (640.3px by 16px, should be at least 24px by 24px)"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "loaded",
+    "viewport": "phone",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "comparison and sensitivity run",
+    "viewport": "phone",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "person story open",
+    "viewport": "phone",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "guided tour open",
+    "viewport": "phone",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "city table open",
+    "viewport": "phone",
+    "theme": "dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      "output[for=\"_r_5_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".is-disabled.slider.control:nth-child(4) > .control-hint: Element has insufficient color contrast of 2.06 (foreground color: #414c5d, background color: #0f1724, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+      "output[for=\"_r_7_\"]: Element has insufficient color contrast of 3.99 (foreground color: #717782, background color: #0f1724, font size: 10.1pt (13.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "loaded",
+    "viewport": "phone",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".hood-hint: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "comparison and sensitivity run",
+    "viewport": "phone",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".hood-hint: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "person story open",
+    "viewport": "phone",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".hood-hint: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "guided tour open",
+    "viewport": "phone",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".hood-hint: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+  },
+  {
+    "page": "main",
+    "state": "city table open",
+    "viewport": "phone",
+    "theme": "light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "nodes": [
+      ".hood-hint: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-main > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".time-labels > .time-sub: Element has insufficient color contrast of 4.46 (foreground color: #66748a, background color: #f7f8fa, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+      ".stage-foot > p > strong: Element has insufficient color contrast of 4.34 (foreground color: #66748a, background color: #f3f5f8, font size: 9.4pt (12.5px), font weight: bold). Expected contrast ratio of 4.5:1"
+    ]
+  }
+]

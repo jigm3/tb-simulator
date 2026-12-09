@@ -72,8 +72,8 @@ The boarding school was replaced first by an invented small town and then by New
 - [x] **A-NYC 4. No group labels.** Only borough and published neighborhood rate ranges; no racial, ethnic or national-origin group is labeled, ranked or described.
 - [x] **A-NYC 5. Unique people infected** in every headline; re-infection events a labeled secondary number.
 - [x] **A-NYC 6. Visualization, explainer, tour, tests, screenshots** updated for the neighborhood.
-- [ ] **B1. Fact-check.** Open every source in docs/PARAMETERS.md and docs/SOURCES.md, check every number and claim in the app, fix or remove mismatches, log each check in docs/FACT-CHECK.md.
-- [ ] **B2. Coverage.** At least 85% line coverage on model code, with meaningful tests; report it.
+- [x] **B1. Fact-check.** Open every source in docs/PARAMETERS.md and docs/SOURCES.md, check every number and claim in the app, fix or remove mismatches, log each check in docs/FACT-CHECK.md.
+- [x] **B2. Coverage.** At least 85% line coverage on model code, with meaningful tests; report it.
 - [ ] **B3. Accessibility audit.** axe-core through Playwright on every page; fix every serious or critical issue.
 - [ ] **B4. Style pitches.** 7 distinct themes on shared tokens, selectable with `?style=<name>`, a /styles gallery, docs/STYLE-PITCHES.md with screenshots, 2 critique rounds per style and a ranked recommendation.
 - [ ] **B5. Default style.** 2 more critique-and-fix rounds.

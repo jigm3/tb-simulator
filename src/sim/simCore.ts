@@ -4,7 +4,7 @@ import { type BatchSummary, runBatch } from './batch.ts'
 import { type Tornado, tornado } from '../model/sensitivity.ts'
 import { type InfectiousnessKey, DEFAULT_INFECTIOUSNESS, scenarioParams } from '../model/scenario.ts'
 
-export const DEFAULT_SEED = 49
+export const DEFAULT_SEED = 149
 
 export interface PairRequest {
   type: 'pair'

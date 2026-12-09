@@ -142,7 +142,7 @@ export function Explainer() {
       <Section
         n={1}
         title="Infection is not the same as illness"
-        aside={<Fact value="1 in 4" label={<>people worldwide are estimated to carry TB infection <Cite id="whoFact" /></>} />}
+        aside={<Fact value="1 in 4" label={<>people worldwide are estimated to have been infected with TB <Cite id="whoFact" /></>} />}
       >
         <p>
           Tuberculosis spreads through the air when someone with TB disease coughs, sneezes or spits <Cite id="whoFact" />. Breathing in the bacteria
@@ -177,13 +177,13 @@ export function Explainer() {
       <Section
         n={3}
         title="Shared air is what matters"
-        aside={<Fact value="28 vs 1.6" label={<>air changes an hour with windows open vs shut, in naturally ventilated rooms <Cite id="escombe2007" /></>} />}
+        aside={<Fact value="28 vs 1.5" label={<>air changes an hour with windows open vs shut, in naturally ventilated rooms <Cite id="escombe2007" /></>} />}
       >
         <p>
           In the model, risk depends on how many hours people share a room with someone infectious, how big the room is, and how often its air is
           replaced. Apartments at night carry most of the risk: long hours, small rooms, windows often shut. Workplaces, subway cars at rush hour
           and the shelter's dormitories and day room add exposures to more people. Opening windows replaced the air of hospital rooms in Lima about
-          17 times faster than keeping them shut <Cite id="escombe2007" />. Room sizes and ventilation on the map are assumptions.
+          18 times faster than keeping them shut <Cite id="escombe2007" />. Room sizes and ventilation on the map are assumptions.
         </p>
         <p>
           People with TB also differ a lot in how infectious they are. In one study a small minority of patients caused almost all infections in
@@ -194,11 +194,11 @@ export function Explainer() {
       <Section
         n={4}
         title="Why finishing treatment matters"
-        aside={<Fact value="3.8% vs 16%" label={<>relapse after a full course vs a course of only 1–2 months <Cite id="menzies2009" /></>} />}
+        aside={<Fact value="3.8% vs 16%" label={<>relapse with 6–7 months of rifampin vs rifampin for only the first 1–2 months <Cite id="menzies2009" /></>} />}
       >
         <p>
           Without treatment, active TB lasts about three years on average and is often fatal <Cite id="tiemersma2011" />. With the standard medicines,
-          taken daily for 4–6 months, it is curable <Cite id="whoFact" />; worldwide, 88% of people treated have a successful outcome{' '}
+          taken daily for 4–6 months, it is curable <Cite id="whoFact" />; worldwide, 88% of people treated for drug-susceptible TB in 2023 had a successful outcome{' '}
           <Cite id="whoGTB2025" />. Like other published models, this one assumes patients stop being infectious about two weeks into treatment <Cite id="ragonnetRMI" />.
         </p>
         <p>
@@ -211,19 +211,20 @@ export function Explainer() {
       <Section
         n={5}
         title="Finding TB, and treating TB infection"
-        aside={<Fact value={`${Math.round(PARAMS.contactEvaluatedShare.value * 100)}%`} label={<>of named contacts of TB patients were evaluated in NYC in 2024 <Cite id="nycTB2025" /></>} />}
+        aside={<Fact value={`${Math.round(PARAMS.contactEvaluatedShare.value * 100)}%`} label={<>of eligible contacts of infectious TB patients were evaluated in NYC in 2024 <Cite id="nycTB2025" /></>} />}
       >
         <p>
           Without extra case finding, the time from becoming ill to starting treatment averages about three months in a global review{' '}
           <Cite id="bello2019" />; no New York figure was found. NYC Health shortens it in two ways the plan lets you switch on. <strong>Contact
           investigation</strong> evaluates the people a patient lives, sleeps and works with: in 2024 the city evaluated {Math.round(PARAMS.contactEvaluatedShare.value * 100)}% of
-          named contacts and {Math.round(PARAMS.contactTreatmentStart.value * 100)}% of infected contacts started preventive treatment{' '}
+          eligible contacts of infectious patients, and {Math.round(PARAMS.contactTreatmentStart.value * 100)}% of infected contacts started preventive treatment{' '}
           <Cite id="nycTB2025" />. <strong>Shelter screening</strong> by chest X-ray finds about 85% of active cases at each round{' '}
           <Cite id="vantHoog2022" />.
         </p>
         <p>
-          Latent infection has no symptoms, so it is found with a blood test, which picks up about 70% of infections <Cite id="pai2008" />. A full course
-          of preventive treatment removes about two-thirds of the risk <Cite id="iuat1982" /> <Cite id="smieja2000" />. Shorter courses are finished more
+          Latent infection has no symptoms, so it is found with a blood test. The test modeled here detected about 70% of people with confirmed TB in studies, the usual stand-in for
+          latent infection <Cite id="pai2008" />. Six months of isoniazid removed about two-thirds of the risk of TB in a large trial <Cite id="iuat1982" />, and
+          60% across a review of trials <Cite id="smieja2000" />. Shorter courses are finished more
           often: at NYC chest centers 34% finished 9 months of isoniazid and 65% finished the 3-month weekly regimen (3HP) <Cite id="stennis2016" />, and
           88% finished 3HP observed by video <Cite id="lam2018" />. Four months of rifampin was finished about 15 points more often than isoniazid in a
           trial <Cite id="menzies2018" />.
@@ -236,13 +237,14 @@ export function Explainer() {
         aside={<Fact value="9 → 3" label={<>NYC Health chest centers in 2009 and in 2025 <Cite id="nycTB0911" /> <Cite id="nycTB2025" /></>} />}
       >
         <p>
-          NYC Health's chest centers give free TB care; about half of the city's TB patients are treated there <Cite id="nycTB2025" />. The city ran
-          nine in 2009 <Cite id="nycTB0911" /> and three in 2025, in the Bronx, Brooklyn and Queens <Cite id="nycTB2025" />. On the map, the neighborhood has its own chest
+          NYC Health's chest centers test and treat TB at no cost to the patient, regardless of immigration or insurance status{' '}
+          <Cite id="nycTB2025" />. In 2009–2011, 40–49% of the city's TB patients were last seen at one <Cite id="nycTB0911" />. The city ran nine
+          at the start of 2009 and five by 2011 <Cite id="nycTB0911" />, and three in 2025, in the Bronx, Brooklyn and Queens <Cite id="nycTB2025" />. On the map, the neighborhood has its own chest
           center, but three buildings sit across an expressway, about an hour away by bus.
         </p>
         <p>
           A review of studies found that travel of more than 30 minutes raised the odds of a long wait before care by about 1.3 times{' '}
-          <Cite id="liu2026" />. In South Africa, living far from the clinic raised the odds of dropping out of treatment by about 1.9 times{' '}
+          <Cite id="liu2026" />. In South Africa, among people treated for drug-resistant TB, living far from the clinic raised the odds of dropping out of treatment by about 1.9 times{' '}
           <Cite id="mcnabb2024" />, and in Boston, people with the longest travel times completed a referral for TB infection less often{' '}
           <Cite id="campbell2025" />. No study measured these effects in New York, so the model borrows them.
         </p>
@@ -313,7 +315,7 @@ export function Explainer() {
             <strong>Not a forecast.</strong> Results show how the levers compare under these assumptions, not what will happen anywhere.
           </li>
           <li>
-            <strong>Not medical advice.</strong> If you are worried about TB, talk to a health worker; in New York City, NYC Health's chest centers offer free TB testing and care.
+            <strong>Not medical advice.</strong> If you are worried about TB, talk to a health worker; in New York City, NYC Health's chest centers offer TB testing and care at no cost; call 311 for an appointment.
           </li>
           <li>Not modelled: drug resistance, HIV, children under 15, care outside the chest center apart from ordinary diagnosis, people moving in or out during the five years, and seasons.</li>
         </ul>

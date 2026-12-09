@@ -69,11 +69,12 @@ describe('Comparison', () => {
   })
 
   it('runs the batch and shows the headline, absolute counts and a change table', async () => {
-    const plan = { ...DEFAULT_CONTROLS, diagnosisDelayDays: 21, vdot: true, contactInvestigation: true, contactEvaluated: 0.9 }
-    render(<Comparison plan={plan} runs={6} infectiousness="veryHigh" />)
-    fireEvent.click(screen.getByRole('button', { name: /Run 6 \+ 6 simulations/ }))
-    await waitFor(() => expect(screen.getByText('Cases averted per outbreak')).toBeInTheDocument(), { timeout: 20000 })
-    expect(screen.getByText(/(fewer|more) TB cases over 5 years/)).toBeInTheDocument()
+    // 30 paired runs: with fewer, this plan's effect is lost in run-to-run noise
+    const plan = { ...DEFAULT_CONTROLS, diagnosisDelayDays: 14 }
+    render(<Comparison plan={plan} runs={30} infectiousness="veryHigh" />)
+    fireEvent.click(screen.getByRole('button', { name: /Run 30 \+ 30 simulations/ }))
+    await waitFor(() => expect(screen.getByText('Cases averted per outbreak')).toBeInTheDocument(), { timeout: 50000 })
+    expect(screen.getByText(/fewer TB cases over 5 years/)).toBeInTheDocument()
     expect(screen.getByText(/^(fewer|more) people infected per outbreak$/)).toBeInTheDocument()
     expect(screen.getByText('Reinfection events (secondary)')).toBeInTheDocument()
     expect(screen.getByText('Chance of a large outbreak (10+ cases)')).toBeInTheDocument()

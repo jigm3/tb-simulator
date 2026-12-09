@@ -206,7 +206,7 @@
 
 .refs ol {
   display: grid;
-  gap: 4px;
+  gap: 0;
   padding-left: 22px;
 }
 
@@ -216,6 +216,9 @@
 
 .refs a {
   color: var(--text-2);
+  /* at least 24px tall, so each source is an easy target (WCAG 2.5.8) */
+  display: inline-block;
+  padding-block: 4px;
 }
 
 @media (max-width: 980px) {

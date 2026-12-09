@@ -37,7 +37,7 @@ export const INFECTIOUSNESS: Record<InfectiousnessKey, InfectiousnessOption> = {
     key: 'veryHigh',
     q: 8.2,
     label: 'Very infectious',
-    basis: 'Mean for untreated HIV-positive patients on Escombe 2008’s Lima ward, about 6 times Riley’s average.',
+    basis: 'Average for all HIV-positive TB patients on Escombe 2008’s Lima ward, many with inadequately treated drug-resistant TB; about 6 times Riley’s average.',
     ...SOURCES.escombe2008,
   },
 }
