@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_CONTROLS } from '../model/controls.ts'
+import { decodeScenario, encodeScenario } from './urlState.ts'
+
+describe('shareable scenario URLs', () => {
+  it('writes nothing for the baseline', () => {
+    expect(encodeScenario(DEFAULT_CONTROLS, 142, 142)).toBe('')
+    expect(decodeScenario('')).toEqual({ controls: DEFAULT_CONTROLS, seed: null })
+  })
+
+  it('round-trips a full plan and seed', () => {
+    const plan = {
+      ...DEFAULT_CONTROLS,
+      screeningEnabled: true,
+      screeningMethod: 'cxr' as const,
+      screeningIntervalDays: 90,
+      tptEnabled: true,
+      tptCoverage: 0.6,
+      tptCompletion: 0.9,
+      adherence: 0.95,
+      nightWindowsOpenShare: 0.5,
+      studentsPerBedroom: 4,
+      diagnosisDelayDays: 30,
+    }
+    const s = encodeScenario(plan, 7, 142)
+    expect(s).toBe('?delay=30&screen=cxr&every=90&tpt=60%2C90&finish=95&windows=50&bed=4&seed=7')
+    expect(decodeScenario(s)).toEqual({ controls: plan, seed: 7 })
+  })
+
+  it('clamps out-of-range values and ignores junk', () => {
+    const { controls, seed } = decodeScenario('?delay=1&bed=99&windows=abc&screen=xray&finish=10&seed=-3')
+    expect(controls.diagnosisDelayDays).toBe(14)
+    expect(controls.studentsPerBedroom).toBe(12)
+    expect(controls.nightWindowsOpenShare).toBe(DEFAULT_CONTROLS.nightWindowsOpenShare)
+    expect(controls.screeningEnabled).toBe(false)
+    expect(controls.adherence).toBe(0.5)
+    expect(seed).toBeNull()
+  })
+})

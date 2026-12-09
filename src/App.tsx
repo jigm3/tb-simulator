@@ -11,14 +11,23 @@ import { usePlayback, usePrefersReducedMotion } from './lib/playback.ts'
 import type { AbmResult } from './model/abm.ts'
 import { type Controls, DEFAULT_CONTROLS } from './model/controls.ts'
 import { DEFAULT_SEED } from './sim/simCore.ts'
+import { decodeScenario, encodeScenario } from './lib/urlState.ts'
 import { simClient } from './sim/simClient.ts'
 import './App.css'
 
 const DAYS = 5 * 365
 
 function App() {
-  const [plan, setPlan] = useState<Controls>(DEFAULT_CONTROLS)
-  const [seed, setSeed] = useState(DEFAULT_SEED)
+  // A shared link (?screen=cxr&every=90…) opens with that plan and run
+  const [fromUrl] = useState(() => decodeScenario(typeof window === 'undefined' ? '' : window.location.search))
+  const [plan, setPlan] = useState<Controls>(fromUrl.controls)
+  const [seed, setSeed] = useState(fromUrl.seed ?? DEFAULT_SEED)
+
+  // Keep the address bar in step with the plan, so copying the URL shares the scenario
+  useEffect(() => {
+    const url = `${window.location.pathname}${encodeScenario(plan, seed, DEFAULT_SEED)}${window.location.hash}`
+    window.history.replaceState(null, '', url)
+  }, [plan, seed])
   const [runs, setRuns] = useState<{ plan: AbmResult; baseline: AbmResult; controls: Controls } | null>(null)
   const [busy, setBusy] = useState(true)
   const reducedMotion = usePrefersReducedMotion()

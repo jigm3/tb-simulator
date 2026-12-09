@@ -57,7 +57,7 @@ The audience is a curious non-expert, such as a med school interviewer, plus any
 
 - [ ] Sensitivity analysis: a tornado chart showing which parameters change "cases averted" the most across their ranges
 - [ ] A second setting: a dense apartment block or a shelter, with its own schedule
-- [ ] Shareable scenarios: encode all slider values in the URL
+- [x] Shareable scenarios: encode all slider values in the URL
 - [ ] Export a scenario comparison as a PNG with title, parameters and source line
 - [ ] Guided "tour" that walks through 3 preset scenarios with annotations
 

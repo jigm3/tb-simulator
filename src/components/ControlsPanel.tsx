@@ -1,5 +1,6 @@
 import { CONTROL_BOUNDS, type Controls, DEFAULT_CONTROLS, treatmentOutcomeShares } from '../model/controls.ts'
 import { PARAMS } from '../model/params.ts'
+import { useState } from 'react'
 import { Segmented, Slider, Toggle } from './ui.tsx'
 import './ControlsPanel.css'
 
@@ -22,9 +23,12 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
     <section className="controls-panel" aria-labelledby="controls-title">
       <header className="panel-head">
         <h2 id="controls-title">Your plan</h2>
-        <button type="button" className="text-button" onClick={() => onChange(DEFAULT_CONTROLS)} disabled={!changed}>
-          Reset to baseline
-        </button>
+        <div className="panel-actions">
+          <CopyLinkButton />
+          <button type="button" className="text-button" onClick={() => onChange(DEFAULT_CONTROLS)} disabled={!changed}>
+            Reset to baseline
+          </button>
+        </div>
       </header>
 
       <fieldset className="group">
@@ -137,4 +141,23 @@ export function ControlsPanel({ controls: c, onChange }: Props) {
 
 function range(b: readonly [number, number], step: number) {
   return { min: b[0], max: b[1], step }
+}
+
+/** Copies the current address, which App keeps in step with the plan. */
+function CopyLinkButton() {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setState('copied')
+    } catch {
+      setState('failed')
+    }
+    window.setTimeout(() => setState('idle'), 2200)
+  }
+  return (
+    <button type="button" className="text-button" onClick={copy} aria-live="polite">
+      {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Copy the address bar' : 'Copy link to this plan'}
+    </button>
+  )
 }
