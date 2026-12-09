@@ -21,3 +21,22 @@ describe('App and the address bar', () => {
     window.history.replaceState(null, '', '/')
   })
 })
+
+describe('Guided tour', () => {
+  it('walks through three presets, setting the plan at each stop', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Take the guided tour' }))
+    expect(screen.getByRole('heading', { name: 'No extra measures' })).toBeInTheDocument()
+    expect(screen.getByText(/1 of 3/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'Find cases sooner' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: /Screening campaigns/ })).toBeChecked()
+    expect(window.location.search).toContain('screen=cxr')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'Fresher air, more space' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: /Screening campaigns/ })).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    expect(screen.queryByRole('heading', { name: 'Fresher air, more space' })).toBeNull()
+    window.history.replaceState(null, '', '/')
+  })
+})

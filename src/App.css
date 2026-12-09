@@ -22,6 +22,14 @@
   font-size: 14.5px;
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
 .theme-toggle {
   display: inline-flex;
   align-items: center;

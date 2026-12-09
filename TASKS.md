@@ -59,7 +59,7 @@ The audience is a curious non-expert, such as a med school interviewer, plus any
 - [ ] A second setting: a dense apartment block or a shelter, with its own schedule
 - [x] Shareable scenarios: encode all slider values in the URL
 - [ ] Export a scenario comparison as a PNG with title, parameters and source line
-- [ ] Guided "tour" that walks through 3 preset scenarios with annotations
+- [x] Guided "tour" that walks through 3 preset scenarios with annotations
 
 ## MORNING.md format
 

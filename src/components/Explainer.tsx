@@ -216,7 +216,7 @@ export function Explainer() {
         <ul className="ex-list">
           <li>
             <strong>Each dot is a person.</strong> Colour and shape show their state: blue-grey never infected, amber latent (with a ring if recently
-            infected), pink active TB (larger, with a dashed halo), teal on treatment (a donut), green recovered (an open ring).
+            infected), pink active TB (larger, with a dashed halo), teal on treatment (a donut), green recovered, or latent infection cleared by preventive treatment (an open ring).
           </li>
           <li>
             <strong>One run is one possible story.</strong> Chance decides who shares a room with whom, who falls ill and when. Use “Try another run” to

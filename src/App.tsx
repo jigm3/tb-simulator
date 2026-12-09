@@ -4,7 +4,9 @@ import { Comparison } from './components/Comparison.tsx'
 import { ControlsPanel } from './components/ControlsPanel.tsx'
 import { Explainer } from './components/Explainer.tsx'
 import { EpiCurve } from './components/EpiCurve.tsx'
-import { Counters, PopulationBar } from './components/LiveStats.tsx'
+import { Counters, PopulationBar, casesSoFar } from './components/LiveStats.tsx'
+import { Tour } from './components/Tour.tsx'
+import { TOUR } from './lib/tour.ts'
 import { PlaybackBar } from './components/PlaybackBar.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { usePlayback, usePrefersReducedMotion } from './lib/playback.ts'
@@ -50,6 +52,17 @@ function App() {
 
   const isBaseline = runs ? JSON.stringify(runs.controls) === JSON.stringify(DEFAULT_CONTROLS) : true
   const day = Math.min(pb.day, DAYS)
+  const [tourStep, setTourStep] = useState<number | null>(null)
+  const goTour = (n: number) => {
+    const stop = TOUR[n]
+    setTourStep(n)
+    setPlan(stop.plan)
+    pb.seek(stop.day)
+    pb.setSpeedIdx(4)
+    pb.setPlaying(!reducedMotion)
+  }
+  const totalPlan = runs ? casesSoFar(runs.plan, DAYS) : 0
+  const totalBase = runs ? casesSoFar(runs.baseline, DAYS) : 0
 
   // The playback clock re-renders App several times a second; these parts do not depend on it.
   const controlsPanel = useMemo(() => <ControlsPanel controls={plan} onChange={setPlan} />, [plan])
@@ -63,7 +76,12 @@ function App() {
           <h1>Breathing Room</h1>
           <p className="tagline">How tuberculosis moves through a boarding school, and what slows it down.</p>
         </div>
-        <ThemeToggle />
+        <div className="header-actions">
+          <button type="button" className="tour-launch" onClick={() => goTour(0)}>
+            Take the guided tour
+          </button>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="main-grid">
@@ -92,8 +110,12 @@ function App() {
           />
           <div className="stage-foot">
             <p>
-              One simulated run (number {seed}) of 400 students and 40 staff. Each run plays out differently; most single introductions of TB
-              fizzle out, and this run is one where it spreads.
+              One simulated run (number {seed}) of 400 students and 40 staff. Each run plays out differently, and most single introductions of TB
+              fizzle out.{' '}
+              {runs &&
+                (totalPlan <= 1
+                  ? 'In this run no one else develops TB.'
+                  : `In this run, ${totalPlan} people develop TB over five years, counting the first.`)}
             </p>
             <button type="button" className="text-button" onClick={() => setSeed((s) => (s % 9973) + 1)}>
               Try another run
@@ -102,6 +124,14 @@ function App() {
           {runs && <PopulationBar result={runs.plan} day={day} />}
         </section>
         <aside className="side">
+          {tourStep !== null && (
+            <Tour
+              step={tourStep}
+              onStep={goTour}
+              onClose={() => setTourStep(null)}
+              cases={runs && JSON.stringify(runs.controls) === JSON.stringify(TOUR[tourStep].plan) ? { plan: totalPlan, baseline: totalBase } : null}
+            />
+          )}
           {runs && (
             <>
               <Counters plan={runs.plan} baseline={runs.baseline} day={day} isBaseline={isBaseline} />

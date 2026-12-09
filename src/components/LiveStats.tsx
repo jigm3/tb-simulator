@@ -32,7 +32,7 @@ export function Counters({ plan, baseline, day, isBaseline }: Props) {
         <p className="counter-note">
           {isBaseline
             ? 'Change the plan to compare with the baseline.'
-            : `${planCases} cases with your plan vs ${baseCases} in the baseline, same run. See the 100-run comparison below for the range.`}
+            : `${planCases} ${planCases === 1 ? 'case' : 'cases'} with your plan vs ${baseCases} in the baseline, same run. See the 100-run comparison below for the range.`}
         </p>
       </div>
     </div>
@@ -55,7 +55,7 @@ const SEGMENTS: { key: string; label: string; states: StateCode[]; glyph: StateC
   { key: 'l', label: 'Latent infection', states: [ST.E, ST.L], glyph: ST.L },
   { key: 'i', label: 'Active TB', states: [ST.I], glyph: ST.I },
   { key: 't', label: 'On treatment', states: [ST.T], glyph: ST.T },
-  { key: 'r', label: 'Recovered', states: [ST.R], glyph: ST.R },
+  { key: 'r', label: 'Recovered or cleared', states: [ST.R], glyph: ST.R },
   { key: 'd', label: 'Died', states: [ST.D], glyph: ST.D },
 ]
 
