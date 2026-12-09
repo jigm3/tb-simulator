@@ -44,7 +44,7 @@ Seven alternative looks, each a set of design tokens on top of the same app; the
 | `risograph` | Community zine | Warm paper, fluorescent ink, offset shadows |
 | `highcontrast` | Maximum legibility | Atkinson Hyperlegible, larger text, heavy borders, thick focus ring |
 
-Every pitch has a dark and a light mode, meets WCAG AA text contrast and uses data colours that stay apart under red-green colour blindness (checked in `src/styles/registry.test.ts`). Screenshots, two critique rounds per pitch and a ranked recommendation: [`docs/STYLE-PITCHES.md`](docs/STYLE-PITCHES.md).
+Every pitch has a dark and a light mode, meets WCAG AA text contrast and uses data colours that stay apart under red-green colour blindness (checked in `src/styles/registry.test.ts`). The default style's data colours pass the same check (`src/styles/defaultPalette.test.ts`). Screenshots, two critique rounds per pitch and a ranked recommendation: [`docs/STYLE-PITCHES.md`](docs/STYLE-PITCHES.md).
 
 ## How to run
 
@@ -67,6 +67,13 @@ npm run axe          # axe-core accessibility audit of every page state and styl
 npm run docs:params  # regenerate docs/PARAMETERS.md from src/model/params.ts
 npm run check:reports  # check the borough data against the PDFs in docs/nyc-reports/ (needs pdftotext)
 ```
+
+## How it is checked
+
+- **Tests:** 131 Vitest tests in 21 files: seed reproducibility, legal state transitions, agreement between the agent and compartmental models, calibration quality, the effect of each program, comparison statistics, URL state and the main UI. Line coverage of `src/model` is above 99% (`npm run coverage`).
+- **Data:** `npm run check:reports` reads the NYC Health PDFs in `docs/nyc-reports/` and confirms all 160 borough and citywide counts and rates used in the app (0 not found).
+- **Claims:** every number and claim in the app was checked against its opened source; the log is [`docs/FACT-CHECK.md`](docs/FACT-CHECK.md).
+- **Accessibility:** `npm run axe` (see above) and colour checks on every palette.
 
 ## Deploying to GitHub Pages
 
